@@ -2442,8 +2442,7 @@ function renderGarden() {
   let done = 0;
   state.pumpkins.forEach((p, index) => {
     if (p.popped) done++;
-    if (hidePoppedPumpkins && p.popped) return;
-
+    if (hidePoppedPumpkins && p.popped && !(window.__tempAllowPoppedIds && window.__tempAllowPoppedIds.has(p.id))) return;
     const card = document.createElement('div');
     card.className = 'pumpkin-card';
     if (p.running) card.classList.add('running');
@@ -3798,4 +3797,227 @@ function initGameUpdateBanner() {
       return res;
     };
   }
+})();
+
+
+
+// === ФИКС v2: АНИМАЦИЯ ПРИ «СКРЫТЬ ЛОПНУТЫЕ» + ЧЕСТНОЕ ВРЕМЯ ЦЕЛИ ПО DATE.NOW() ===
+(function () {
+  if (window.__vestimoGoalAndHidePatchV2Installed) return;
+  window.__vestimoGoalAndHidePatchV2Installed = true;
+
+  let goalPaused = false;
+  let goalActiveMs = 0;
+  let goalLastRealMs = Date.now();
+  const pendingHideIds = new Set();
+
+  function hasAnyActiveRunningPumpkin() {
+    if (typeof state === 'undefined' || !Array.isArray(state.pumpkins)) return false;
+    return state.pumpkins.some(p => Boolean(p && p.running && !p.popped));
+  }
+
+  function stepGoalRealTime() {
+    const now = Date.now();
+    const dtMs = Math.max(0, Math.min(2000, now - goalLastRealMs));
+    goalLastRealMs = now;
+
+    if (
+      !goalPaused &&
+      typeof goalMinutes === 'number' &&
+      goalMinutes > 0 &&
+      hasAnyActiveRunningPumpkin()
+    ) {
+      goalActiveMs += dtMs;
+    }
+  }
+
+  // Перехват лопанья: сохраняем анимацию/брызги даже при включённом «Скрыть лопнутые»
+  if (typeof togglePopPumpkin === 'function') {
+    const origTogglePop = togglePopPumpkin;
+    window.togglePopPumpkin = function (id, ...rest) {
+      const target =
+        typeof state !== 'undefined' && Array.isArray(state.pumpkins)
+          ? state.pumpkins.find(p => p.id === id)
+          : null;
+
+      const wasIntact = Boolean(target && !target.popped);
+      const hideActive = Boolean(typeof hidePoppedPumpkins !== 'undefined' && hidePoppedPumpkins);
+
+      if (wasIntact && hideActive) {
+        pendingHideIds.add(id);
+        window.__tempAllowPoppedIds = pendingHideIds;
+      }
+
+      const res = origTogglePop.call(this, id, ...rest);
+
+      if (wasIntact && hideActive) {
+        const cardEl = document.querySelector(`.pumpkin-card[data-pumpkin-id="${id}"]`);
+        const visualEl = cardEl ? cardEl.querySelector('.pumpkin-visual') : null;
+        if (visualEl && typeof spawnPumpkinSplatOnElement === 'function') {
+          spawnPumpkinSplatOnElement(visualEl);
+        }
+
+        setTimeout(() => {
+          pendingHideIds.delete(id);
+          if (pendingHideIds.size === 0) {
+            window.__tempAllowPoppedIds = null;
+          }
+          if (typeof renderGarden === 'function') {
+            renderGarden();
+          }
+        }, 1200);
+      }
+
+      return res;
+    };
+  }
+
+  // Добавляем data-pumpkin-id на карточки при рендере, чтобы находить их для анимации
+  if (typeof renderGarden === 'function') {
+    const origRenderGarden = renderGarden;
+    window.renderGarden = function (...args) {
+      const prevHide = typeof hidePoppedPumpkins !== 'undefined' ? hidePoppedPumpkins : false;
+      window.__tempAllowPoppedIds = prevHide && pendingHideIds.size > 0 ? pendingHideIds : null;
+
+      const res = origRenderGarden.apply(this, args);
+
+      if (typeof state !== 'undefined' && Array.isArray(state.pumpkins)) {
+        const cards = document.querySelectorAll('#garden-grid .pumpkin-card');
+        const visiblePumpkins = prevHide
+          ? state.pumpkins.filter(
+              p => !p.popped || (window.__tempAllowPoppedIds && window.__tempAllowPoppedIds.has(p.id))
+            )
+          : state.pumpkins;
+
+        cards.forEach((card, idx) => {
+          const item = visiblePumpkins[idx];
+          if (item) {
+            card.setAttribute('data-pumpkin-id', String(item.id));
+            if (prevHide && pendingHideIds.has(item.id)) {
+              card.classList.add('popped', 'is-hiding-soon');
+            }
+          }
+        });
+      }
+
+      return res;
+    };
+  }
+
+  window.toggleGoalPause = function () {
+    stepGoalRealTime();
+    goalPaused = !goalPaused;
+    goalLastRealMs = Date.now();
+    if (typeof playButtonClick === 'function') playButtonClick();
+    if (typeof updateTopStatsMeta === 'function') updateTopStatsMeta();
+    syncGoalPauseButtonUI();
+  };
+
+  window.resetGoalProgress = function () {
+    goalActiveMs = 0;
+    goalPaused = false;
+    goalLastRealMs = Date.now();
+    if (typeof goalNotifiedForTarget !== 'undefined') {
+      goalNotifiedForTarget = 0;
+    }
+    if (typeof updateTopStatsMeta === 'function') updateTopStatsMeta();
+    syncGoalPauseButtonUI();
+  };
+
+  function syncGoalPauseButtonUI() {
+    let pauseBtn = document.getElementById('btn-goal-pause-toggle');
+    const goalModalEl = document.getElementById('goal-modal');
+    if (!goalModalEl) return;
+
+    if (!pauseBtn) {
+      const actionsRow =
+        goalModalEl.querySelector('.modal-actions') ||
+        goalModalEl.querySelector('.goal-actions') ||
+        goalModalEl.querySelector('.modal-footer');
+      if (actionsRow) {
+        pauseBtn = document.createElement('button');
+        pauseBtn.type = 'button';
+        pauseBtn.id = 'btn-goal-pause-toggle';
+        pauseBtn.className = 'btn secondary-btn';
+        pauseBtn.addEventListener('click', () => {
+          window.toggleGoalPause();
+        });
+        actionsRow.insertBefore(pauseBtn, actionsRow.firstChild);
+      }
+    }
+
+    if (pauseBtn) {
+      const isEn = typeof currentLang !== 'undefined' && currentLang === 'en';
+      pauseBtn.textContent = goalPaused
+        ? (isEn ? '▶ Resume goal' : '▶ Продолжить цель')
+        : (isEn ? '⏸ Pause goal' : '⏸ Пауза цели');
+      pauseBtn.classList.toggle('is-paused', goalPaused);
+    }
+  }
+
+  if (typeof setSessionGoalMinutes === 'function') {
+    const origSetGoal = setSessionGoalMinutes;
+    window.setSessionGoalMinutes = function (mins, ...rest) {
+      const res = origSetGoal.call(this, mins, ...rest);
+      goalActiveMs = 0;
+      goalPaused = false;
+      goalLastRealMs = Date.now();
+      if (typeof goalNotifiedForTarget !== 'undefined') {
+        goalNotifiedForTarget = 0;
+      }
+      if (typeof updateTopStatsMeta === 'function') updateTopStatsMeta();
+      syncGoalPauseButtonUI();
+      return res;
+    };
+  }
+
+  if (typeof openGoalModal === 'function') {
+    const origOpenGoalModal = openGoalModal;
+    window.openGoalModal = function (...args) {
+      const res = origOpenGoalModal.apply(this, args);
+      syncGoalPauseButtonUI();
+      return res;
+    };
+  }
+
+  if (typeof updateTopStatsMeta === 'function') {
+    const origUpdateTopStats = updateTopStatsMeta;
+    window.updateTopStatsMeta = function (...args) {
+      stepGoalRealTime();
+      const res = origUpdateTopStats.apply(this, args);
+      const fireEl = document.getElementById('fire-total-minutes');
+      if (fireEl && typeof goalMinutes === 'number' && goalMinutes > 0) {
+        const goalMinsDone = Math.floor(goalActiveMs / 60000);
+        const unit = typeof t === 'function' ? t('minutesUnit') : 'мин';
+        const pauseMark = goalPaused ? ' ⏸' : '';
+        fireEl.textContent = `🔥 ${goalMinsDone} / ${goalMinutes} ${unit}${pauseMark}`;
+        fireEl.classList.toggle('goal-reached', goalMinsDone >= goalMinutes);
+      }
+      return res;
+    };
+  }
+
+  if (typeof checkSessionGoalReached === 'function') {
+    window.checkSessionGoalReached = function () {
+      stepGoalRealTime();
+      if (goalPaused) return;
+      if (typeof goalMinutes !== 'number' || goalMinutes <= 0) return;
+      if (typeof goalNotifiedForTarget !== 'undefined' && goalNotifiedForTarget === goalMinutes) return;
+
+      const goalMinsDone = Math.floor(goalActiveMs / 60000);
+      if (goalMinsDone >= goalMinutes) {
+        if (typeof goalNotifiedForTarget !== 'undefined') {
+          goalNotifiedForTarget = goalMinutes;
+        }
+        if (typeof playOwlGoalSound === 'function') playOwlGoalSound();
+        if (typeof openGoalReachedModal === 'function') openGoalReachedModal();
+      }
+    };
+  }
+
+  setInterval(() => {
+    stepGoalRealTime();
+    if (typeof checkSessionGoalReached === 'function') checkSessionGoalReached();
+    if (typeof updateTopStatsMeta === 'function') updateTopStatsMeta();
+  }, 500);
 })();
