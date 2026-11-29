@@ -111,3 +111,12 @@ app.on('window-all-closed', () => {
   if (isInstallingUpdate) return;
   if (process.platform !== 'darwin') app.quit();
 });
+
+ipcMain.handle('pumpky:check-for-updates', async () => {
+  try {
+    const result = await autoUpdater.checkForUpdates();
+    return { ok: true, updateInfo: result && result.updateInfo ? result.updateInfo : null };
+  } catch (err) {
+    return { ok: false, error: err && err.message ? err.message : String(err) };
+  }
+});

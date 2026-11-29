@@ -9,3 +9,5 @@ contextBridge.exposeInMainWorld('pumpkyAPI', {
   },
   installUpdateNow: () => ipcRenderer.send('install-update-now')
 });
+
+checkForUpdates: () => ipcRenderer.invoke('pumpky:check-for-updates'),

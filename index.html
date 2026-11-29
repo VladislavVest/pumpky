@@ -15,10 +15,12 @@
     <button type="button" id="btn-skip-intro" class="skip-intro-btn">Пропустить →</button>
   </div>
 
-  <!-- Лесной фон, туман, светлячки и падающие листья -->
+  <!-- Лесной фон, луна, туман, светлячки, листья и хаотичные капли дождя -->
   <div id="scene-bg" class="scene-bg">
+    <div class="moon"></div>
     <div class="mist"></div>
   </div>
+  <div id="rain-drops-layer" class="rain-drops-layer"></div>
   <div id="fireflies-layer" class="fireflies-layer"></div>
 
   <!-- Стартовое меню / Настройки -->
@@ -95,7 +97,7 @@
           </div>
 
           <div class="setting-row">
-            <span id="setting-fireflies-label">Светлячки в лесу (2–10)</span>
+            <span id="setting-fireflies-label">Светлячки в лесу (0–10)</span>
             <div class="stepper-inline">
               <button type="button" id="btn-fireflies-minus" class="count-btn">−</button>
               <span id="fireflies-count-val" class="mini-value">3</span>
@@ -109,6 +111,14 @@
               <button type="button" id="btn-leaves-minus" class="count-btn">−</button>
               <span id="leaves-count-val" class="mini-value">2</span>
               <button type="button" id="btn-leaves-plus" class="count-btn">+</button>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <span id="setting-rain-label">Дождь и капли на стекле</span>
+            <div class="music-controls">
+              <input type="range" id="rain-power-slider" min="0" max="100" value="0" class="mini-slider" />
+              <span id="rain-power-value" class="mini-value">0%</span>
             </div>
           </div>
 
@@ -145,6 +155,14 @@
               <button type="button" id="btn-choose-bg" class="mini-pill-btn">🖼 Выбрать</button>
               <button type="button" id="btn-reset-bg" class="mini-pill-btn hidden">↺ Сброс</button>
               <input type="file" id="custom-bg-input" accept="image/*" class="hidden" />
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <span id="setting-check-update-label">Автообновление</span>
+            <div class="stepper-inline">
+              <span id="update-check-status" class="setting-sublabel"></span>
+              <button type="button" id="btn-check-update" class="mini-pill-btn">🔄 Проверить обновления</button>
             </div>
           </div>
 
@@ -399,6 +417,3 @@
   <script src="app.js"></script>
 </body>
 </html>
-```[cite: 12]
-
-Сохрани этот код в `index.html` и проверь, что файл `start.mp4` лежит по пути `Sourses/video/start.mp4`[cite: 12]. Когда проверишь, напиши — перейдём к остальным правкам.

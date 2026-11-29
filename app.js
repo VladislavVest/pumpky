@@ -1,4 +1,4 @@
-const APP_VERSION = '1.0.5';
+const APP_VERSION = '1.0.7';
 
 const introOverlay = document.getElementById('intro-overlay');
 const introVideo = document.getElementById('intro-video');
@@ -10,6 +10,7 @@ const SFX_KEY = 'pumpky_sfx_enabled_v1';
 const FIREFLIES_KEY = 'pumpky_fireflies_count_v1';
 const LEAVES_KEY = 'pumpky_leaves_count_v1';
 const MIST_KEY = 'pumpky_mist_power_v1';
+const RAIN_KEY = 'pumpky_rain_power_v1';
 const TRACK_KEY = 'pumpky_music_track_v1';
 const SKIN_KEY = 'pumpky_pumpkin_skin_v1';
 const POP_POWER_KEY = 'pumpky_pop_power_v1';
@@ -248,13 +249,21 @@ const I18N = {
     settingTrack: 'Трек',
     settingSkin: 'Скин тыкв',
     settingPopPower: 'Сила лопанья тыкв',
-    settingFireflies: 'Светлячки в лесу (2–10)',
+    settingFireflies: 'Светлячки в лесу (0–10)',
     settingLeaves: 'Падающие листья (0–8)',
+    settingRain: 'Дождь и капли на стекле',
     settingMist: 'Сила тумана',
     settingBg: 'Режим просмотра фона (H)',
     settingCustomBg: 'Свой фон',
     chooseBgBtn: '🖼 Выбрать',
     resetBgBtn: '↺ Сброс',
+    settingCheckUpdate: 'Автообновление',
+    checkUpdateBtn: '🔄 Проверить обновления',
+    updateChecking: 'Проверяем...',
+    updateAvailable: (v) => `Найдена v${v}`,
+    updateNotAvailable: 'Актуальная версия',
+    updateError: 'Ошибка проверки',
+    updateUnavailableApi: 'Только в сборке',
     settingResetDefaults: 'Сброс настроек',
     resetDefaultsBtn: '↺ По умолчанию',
     settingChime: 'Ворон в лесу (crow.wav)',
@@ -362,13 +371,21 @@ const I18N = {
     settingTrack: 'Track',
     settingSkin: 'Pumpkin skin',
     settingPopPower: 'Pumpkin pop power',
-    settingFireflies: 'Forest fireflies (2–10)',
+    settingFireflies: 'Forest fireflies (0–10)',
     settingLeaves: 'Falling leaves (0–8)',
+    settingRain: 'Rain & window drops',
     settingMist: 'Mist intensity',
     settingBg: 'Forest view mode (H)',
     settingCustomBg: 'Custom background',
     chooseBgBtn: '🖼 Choose',
     resetBgBtn: '↺ Reset',
+    settingCheckUpdate: 'Auto-update',
+    checkUpdateBtn: '🔄 Check updates',
+    updateChecking: 'Checking...',
+    updateAvailable: (v) => `Found v${v}`,
+    updateNotAvailable: 'Up to date',
+    updateError: 'Check failed',
+    updateUnavailableApi: 'Packaged app only',
     settingResetDefaults: 'Reset settings',
     resetDefaultsBtn: '↺ Default',
     settingChime: 'Forest crow (crow.wav)',
@@ -402,7 +419,7 @@ const I18N = {
     topSoundOff: 'Muted',
     restart: '🔄 Restart',
     menu: '⚙ Menu',
-    exit: '⏻ Выход',
+    exit: '⏻ Exit',
     goalTitle: 'Goal & forest crow patrol',
     goalSub: 'Choose a minute goal (0 — no goal). Toggle the crow patrol (crow.wav) and set its interval right here too.',
     goalPatrolLabel: 'Crow patrol (crow.wav)',
@@ -482,13 +499,19 @@ function createCrowSVG(muted) {
 function clampFireflies(val) {
   const num = parseInt(val, 10);
   if (isNaN(num)) return 3;
-  return Math.min(10, Math.max(2, num));
+  return Math.min(10, Math.max(0, num));
 }
 
 function clampLeaves(val) {
   const num = parseInt(val, 10);
   if (isNaN(num)) return 2;
   return Math.min(8, Math.max(0, num));
+}
+
+function clampRainPower(val) {
+  const num = parseInt(val, 10);
+  if (isNaN(num)) return 0;
+  return Math.min(100, Math.max(0, num));
 }
 
 function clampMistPower(val) {
@@ -543,8 +566,9 @@ function getSkinLabel(skin) {
 
 let currentLang = localStorage.getItem(LANG_KEY) === 'en' ? 'en' : 'ru';
 let sfxEnabled = localStorage.getItem(SFX_KEY) !== 'false';
-let firefliesCount = clampFireflies(localStorage.getItem(FIREFLIES_KEY) || '3');
+let firefliesCount = clampFireflies(localStorage.getItem(FIREFLIES_KEY) ?? '3');
 let leavesCount = clampLeaves(localStorage.getItem(LEAVES_KEY) ?? '2');
+let rainPower = clampRainPower(localStorage.getItem(RAIN_KEY) ?? '0');
 let mistPower = clampMistPower(localStorage.getItem(MIST_KEY) ?? '70');
 let currentTrackId = getValidTrackId(localStorage.getItem(TRACK_KEY));
 let currentSkinId = getValidSkinId(localStorage.getItem(SKIN_KEY));
@@ -555,6 +579,7 @@ let chimeIntervalMin = clampChimeInterval(localStorage.getItem(CHIME_INTERVAL_KE
 let goalMinutes = clampGoalMinutes(localStorage.getItem(GOAL_MINS_KEY) || '0');
 let hidePoppedPumpkins = localStorage.getItem(HIDE_POPPED_KEY) === 'true';
 let saveFlashTimer = null;
+let updateCheckStatusText = '';
 
 function t(key, ...args) {
   const dict = I18N[currentLang] || I18N.ru;
@@ -611,24 +636,85 @@ function hideTextInputHint() {
   hoverHintEl.classList.remove('visible');
 }
 
-// --- Лёгкий синтезируемый клик кнопок (Web Audio API, без внешних файлов) ---
+// --- Лёгкий синтезируемый клик кнопок + мягкий шум дождя (Web Audio API) ---
 let clickAudioCtx = null;
+let rainNoiseNode = null;
+let rainFilterNode = null;
+let rainGainNode = null;
+
+function ensureAudioContext() {
+  const AudioCtx = window.AudioContext || window.webkitAudioContext;
+  if (!AudioCtx) return null;
+  if (!clickAudioCtx) {
+    clickAudioCtx = new AudioCtx();
+  }
+  if (clickAudioCtx.state === 'suspended') {
+    clickAudioCtx.resume().catch(() => { });
+  }
+  return clickAudioCtx;
+}
+
+function syncRainAudio() {
+  const shouldPlay = rainPower > 0 && sfxEnabled;
+  if (!shouldPlay) {
+    if (rainGainNode && clickAudioCtx) {
+      try {
+        rainGainNode.gain.setTargetAtTime(0.0001, clickAudioCtx.currentTime, 0.08);
+      } catch (_) { }
+    }
+    return;
+  }
+
+  try {
+    const ctx = ensureAudioContext();
+    if (!ctx) return;
+
+    if (!rainNoiseNode) {
+      const bufferSize = ctx.sampleRate * 2;
+      const noiseBuffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const output = noiseBuffer.getChannelData(0);
+      let lastOut = 0;
+      for (let i = 0; i < bufferSize; i++) {
+        const white = Math.random() * 2 - 1;
+        output[i] = (lastOut + 0.04 * white) / 1.04;
+        lastOut = output[i];
+        output[i] *= 2.6;
+      }
+
+      rainNoiseNode = ctx.createBufferSource();
+      rainNoiseNode.buffer = noiseBuffer;
+      rainNoiseNode.loop = true;
+
+      rainFilterNode = ctx.createBiquadFilter();
+      rainFilterNode.type = 'bandpass';
+      rainFilterNode.frequency.value = 950;
+      rainFilterNode.Q.value = 0.65;
+
+      rainGainNode = ctx.createGain();
+      rainGainNode.gain.value = 0.0001;
+
+      rainNoiseNode.connect(rainFilterNode);
+      rainFilterNode.connect(rainGainNode);
+      rainGainNode.connect(ctx.destination);
+      rainNoiseNode.start();
+    }
+
+    const intensity = rainPower / 100;
+    const targetGain = 0.015 + intensity * 0.095;
+    rainFilterNode.frequency.setTargetAtTime(750 + intensity * 750, ctx.currentTime, 0.12);
+    rainGainNode.gain.setTargetAtTime(targetGain, ctx.currentTime, 0.12);
+  } catch (_) { }
+}
 
 function playButtonClick() {
   if (!sfxEnabled) return;
   try {
-    const AudioCtx = window.AudioContext || window.webkitAudioContext;
-    if (!AudioCtx) return;
-    if (!clickAudioCtx) {
-      clickAudioCtx = new AudioCtx();
-    }
-    if (clickAudioCtx.state === 'suspended') {
-      clickAudioCtx.resume().catch(() => { });
-    }
+    const ctx = ensureAudioContext();
+    if (!ctx) return;
 
-    const now = clickAudioCtx.currentTime;
-    const osc = clickAudioCtx.createOscillator();
-    const gain = clickAudioCtx.createGain();
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
 
     osc.type = 'triangle';
     osc.frequency.setValueAtTime(520, now);
@@ -639,7 +725,7 @@ function playButtonClick() {
     gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.032);
 
     osc.connect(gain);
-    gain.connect(clickAudioCtx.destination);
+    gain.connect(ctx.destination);
 
     osc.start(now);
     osc.stop(now + 0.035);
@@ -887,9 +973,215 @@ class SoundEngine {
 
 const sound = new SoundEngine();
 
-// --- Генерация светлячков (2..10) с ускорением дрейфа и вспышкой при клике ---
-// --- Генерация светлячков (2..10) со вспышкой при клике без сбива траектории ---
-// --- Генерация светлячков (2..10): плавный полёт, ускорение по клику и звук ---
+// --- Хаотичные капли дождя: прилипают к стеклу и срываются вниз ---
+const rainDropsLayerEl = document.getElementById('rain-drops-layer');
+const rainDropsPool = [];
+let rainRafId = null;
+let rainLastTime = 0;
+
+function syncRainStreaks(targetStreakCount) {
+  if (!rainDropsLayerEl) return;
+  rainDropsLayerEl.querySelectorAll('.rain-streak').forEach((el) => el.remove());
+
+  if (rainPower <= 0 || targetStreakCount <= 0) return;
+
+  const vw = window.innerWidth || 1160;
+  const intensity = rainPower / 100;
+
+  for (let i = 0; i < targetStreakCount; i++) {
+    const streak = document.createElement('div');
+    streak.className = 'rain-streak';
+
+    const leftPx = Math.random() * vw;
+    const widthPx = (1 + Math.random() * (1.2 + intensity * 1.2)).toFixed(1);
+    const heightPx = Math.round(45 + Math.random() * (65 + intensity * 60));
+    const durSec = (1.35 - intensity * 0.55 + Math.random() * 0.55).toFixed(2);
+    const delaySec = (-(Math.random() * 2.5)).toFixed(2);
+    const alpha = (0.08 + intensity * 0.16 + Math.random() * 0.08).toFixed(2);
+
+    streak.style.left = `${leftPx.toFixed(0)}px`;
+    streak.style.setProperty('--streak-w', `${widthPx}px`);
+    streak.style.setProperty('--streak-h', `${heightPx}px`);
+    streak.style.setProperty('--streak-dur', `${durSec}s`);
+    streak.style.setProperty('--streak-delay', `${delaySec}s`);
+    streak.style.setProperty('--streak-alpha', alpha);
+
+    rainDropsLayerEl.appendChild(streak);
+  }
+}
+
+function spawnClungDrop(drop, viewportW, viewportH, instantCling = false) {
+  const intensity = rainPower / 100;
+  const isLargeDrop = Math.random() < 0.24 + intensity * 0.14;
+  const isTinyDrop = !isLargeDrop && Math.random() < 0.45;
+
+  const w = isLargeDrop
+    ? 9.5 + Math.random() * (4.5 + intensity * 3.5)
+    : isTinyDrop
+      ? 2.6 + Math.random() * 2.4
+      : 5 + Math.random() * 4;
+
+  const h = w * (isLargeDrop ? 1.25 + Math.random() * 0.35 : 1.05 + Math.random() * 0.35);
+  const x = Math.random() * Math.max(80, viewportW - 24);
+  const y = instantCling
+    ? Math.random() * Math.max(120, viewportH * 0.75)
+    : 10 + Math.random() * Math.max(120, viewportH * 0.65);
+
+  drop.x = x;
+  drop.y = y;
+  drop.vx = (Math.random() - 0.5) * 9;
+  drop.vy = 0;
+  drop.gravity = isLargeDrop
+    ? 125 + Math.random() * (170 + intensity * 140)
+    : 42 + Math.random() * (95 + intensity * 90);
+  drop.wobblePhase = Math.random() * Math.PI * 2;
+  drop.wobbleFreq = 1.8 + Math.random() * 4.8;
+  drop.wobbleAmp = isLargeDrop ? 0.55 + Math.random() * 1.4 : 0.25 + Math.random() * 0.9;
+  drop.stickRemaining = isLargeDrop
+    ? 0.25 + Math.random() * (1.2 - intensity * 0.5)
+    : 0.7 + Math.random() * (3.6 - intensity * 1.3);
+  drop.sliding = false;
+  drop.trailLen = Math.round((isLargeDrop ? 28 : 12) + Math.random() * (42 + intensity * 44));
+
+  const opacityVariance = isTinyDrop
+    ? 0.22 + Math.random() * 0.28
+    : 0.38 + Math.random() * 0.54;
+  drop.alpha = Math.min(0.94, opacityVariance * (0.65 + intensity * 0.55));
+
+  drop.el.style.setProperty('--drop-w', `${w.toFixed(1)}px`);
+  drop.el.style.setProperty('--drop-h', `${h.toFixed(1)}px`);
+  drop.el.style.setProperty('--trail-len', `${drop.trailLen}px`);
+  drop.el.style.setProperty('--drop-alpha', drop.alpha.toFixed(2));
+  drop.el.classList.remove('is-sliding');
+  drop.el.classList.add('is-clinging');
+  drop.el.style.transform = `translate3d(${drop.x.toFixed(1)}px, ${drop.y.toFixed(1)}px, 0)`;
+}
+
+function stepRainDrops(now) {
+  if (rainPower <= 0) {
+    rainRafId = null;
+    rainLastTime = 0;
+    return;
+  }
+
+  if (!rainLastTime) rainLastTime = now;
+  const dt = Math.min(0.05, Math.max(0, (now - rainLastTime) / 1000));
+  rainLastTime = now;
+
+  const intensity = rainPower / 100;
+  const vw = window.innerWidth || 1160;
+  const vh = window.innerHeight || 740;
+
+  for (let i = 0; i < rainDropsPool.length; i++) {
+    const d = rainDropsPool[i];
+    if (!d.active) continue;
+
+    if (!d.sliding) {
+      d.stickRemaining -= dt;
+      // Лёгкое микро-дрожание прилипшей капли перед срывом
+      const jitterX = Math.sin(now * 0.012 + d.wobblePhase) * 0.45;
+      d.el.style.transform = `translate3d(${(d.x + jitterX).toFixed(1)}px, ${d.y.toFixed(1)}px, 0)`;
+
+      if (d.stickRemaining <= 0) {
+        d.sliding = true;
+        d.vy = 14 + Math.random() * (36 + intensity * 40);
+        d.el.classList.remove('is-clinging');
+        d.el.classList.add('is-sliding');
+      }
+    } else {
+      d.vy += d.gravity * dt * (0.75 + intensity * 0.85);
+      d.wobblePhase += d.wobbleFreq * dt;
+      d.vx += Math.sin(d.wobblePhase) * d.wobbleAmp * 28 * dt;
+      d.vx *= 0.94;
+
+      d.x += d.vx * dt;
+      d.y += d.vy * dt;
+
+      // Иногда капля может снова прицепиться на короткий миг на среднем участке
+      if (d.y > vh * 0.25 && d.y < vh * 0.68 && Math.random() < 0.0035 * (1 - intensity * 0.5)) {
+        d.sliding = false;
+        d.vy = 0;
+        d.stickRemaining = 0.25 + Math.random() * 0.85;
+        d.el.classList.remove('is-sliding');
+        d.el.classList.add('is-clinging');
+      }
+
+      d.el.style.transform = `translate3d(${d.x.toFixed(1)}px, ${d.y.toFixed(1)}px, 0)`;
+
+      if (d.y > vh + 45 || d.x < -30 || d.x > vw + 30) {
+        spawnClungDrop(d, vw, vh, false);
+      }
+    }
+  }
+
+  rainRafId = requestAnimationFrame(stepRainDrops);
+}
+
+function renderRainDrops() {
+  if (!rainDropsLayerEl) return;
+
+  if (rainPower <= 0) {
+    rainDropsLayerEl.innerHTML = '';
+    rainDropsPool.length = 0;
+    if (rainRafId) {
+      cancelAnimationFrame(rainRafId);
+      rainRafId = null;
+    }
+    syncRainAudio();
+    return;
+  }
+
+  const streakCount = Math.round((rainPower / 100) * 32);
+  syncRainStreaks(streakCount);
+
+  const targetCount = Math.max(8, Math.round((rainPower / 100) * 58));
+  const vw = window.innerWidth || 1160;
+  const vh = window.innerHeight || 740;
+
+  while (rainDropsPool.length > targetCount) {
+    const removed = rainDropsPool.pop();
+    if (removed && removed.el) removed.el.remove();
+  }
+
+  while (rainDropsPool.length < targetCount) {
+    const el = document.createElement('div');
+    el.className = 'rain-clung-drop';
+    rainDropsLayerEl.appendChild(el);
+    const drop = {
+      el,
+      active: true,
+      x: 0,
+      y: 0,
+      vx: 0,
+      vy: 0,
+      gravity: 90,
+      wobblePhase: 0,
+      wobbleFreq: 3,
+      wobbleAmp: 0.7,
+      stickRemaining: 1,
+      sliding: false,
+      trailLen: 24,
+      alpha: 0.7
+    };
+    spawnClungDrop(drop, vw, vh, true);
+    rainDropsPool.push(drop);
+  }
+
+  rainDropsPool.forEach((d, idx) => {
+    d.active = true;
+    if (idx >= targetCount - 10) {
+      spawnClungDrop(d, vw, vh, true);
+    }
+  });
+
+  syncRainAudio();
+  if (!rainRafId) {
+    rainLastTime = performance.now();
+    rainRafId = requestAnimationFrame(stepRainDrops);
+  }
+}
+
+// --- Генерация светлячков (0..10): плавный полёт, ускорение по клику и звук ---
 const firefliesLayerEl = document.getElementById('fireflies-layer');
 const fireflyRuntimeList = [];
 let fireflyLoopRafId = null;
@@ -1014,6 +1306,12 @@ function playFireflyClickSounds() {
 }
 
 function stepFireflies(now) {
+  if (fireflyRuntimeList.length === 0) {
+    fireflyLoopRafId = null;
+    fireflyLastFrameTime = 0;
+    return;
+  }
+
   if (!fireflyLastFrameTime) fireflyLastFrameTime = now;
   const dtSec = Math.min(0.05, Math.max(0, (now - fireflyLastFrameTime) / 1000));
   fireflyLastFrameTime = now;
@@ -1023,7 +1321,6 @@ function stepFireflies(now) {
     if (now < item.boostUntil) {
       item.speedMult += (item.targetBoostMult - item.speedMult) * Math.min(1, dtSec * 6.5);
     } else {
-      // Плавное, долгое затухание скорости обратно к 1x
       item.speedMult += (1 - item.speedMult) * Math.min(1, dtSec * 0.85);
       if (Math.abs(item.speedMult - 1) < 0.006) {
         item.speedMult = 1;
@@ -1040,7 +1337,7 @@ function stepFireflies(now) {
 }
 
 function ensureFireflyLoop() {
-  if (!fireflyLoopRafId) {
+  if (!fireflyLoopRafId && fireflyRuntimeList.length > 0) {
     fireflyLastFrameTime = performance.now();
     fireflyLoopRafId = requestAnimationFrame(stepFireflies);
   }
@@ -1083,6 +1380,14 @@ function renderFireflies() {
   if (!firefliesLayerEl) return;
   firefliesLayerEl.innerHTML = '';
   fireflyRuntimeList.length = 0;
+
+  if (firefliesCount <= 0) {
+    if (fireflyLoopRafId) {
+      cancelAnimationFrame(fireflyLoopRafId);
+      fireflyLoopRafId = null;
+    }
+    return;
+  }
 
   const sizes = [6, 7, 8, 7.5, 6.5, 8.5, 7, 6.5, 8, 7];
 
@@ -1177,9 +1482,11 @@ const settingSkinLabelEl = document.getElementById('setting-skin-label');
 const settingPopPowerLabelEl = document.getElementById('setting-pop-power-label');
 const settingFirefliesLabelEl = document.getElementById('setting-fireflies-label');
 const settingLeavesLabelEl = document.getElementById('setting-leaves-label');
+const settingRainLabelEl = document.getElementById('setting-rain-label');
 const settingMistLabelEl = document.getElementById('setting-mist-label');
 const settingBgLabelEl = document.getElementById('setting-bg-label');
 const settingCustomBgLabelEl = document.getElementById('setting-custom-bg-label');
+const settingCheckUpdateLabelEl = document.getElementById('setting-check-update-label');
 const settingResetDefaultsLabelEl = document.getElementById('setting-reset-defaults-label');
 const settingChimeLabelEl = document.getElementById('setting-forest-chime-label');
 const settingChimeIntervalLabelEl = document.getElementById('setting-forest-chime-interval-label');
@@ -1202,12 +1509,16 @@ const firefliesCountValEl = document.getElementById('fireflies-count-val');
 const btnLeavesMinus = document.getElementById('btn-leaves-minus');
 const btnLeavesPlus = document.getElementById('btn-leaves-plus');
 const leavesCountValEl = document.getElementById('leaves-count-val');
+const rainPowerSlider = document.getElementById('rain-power-slider');
+const rainPowerValue = document.getElementById('rain-power-value');
 const mistPowerSlider = document.getElementById('mist-power-slider');
 const mistPowerValue = document.getElementById('mist-power-value');
 const btnMenuZen = document.getElementById('btn-menu-zen');
 const btnChooseBg = document.getElementById('btn-choose-bg');
 const btnResetBg = document.getElementById('btn-reset-bg');
 const customBgInput = document.getElementById('custom-bg-input');
+const btnCheckUpdate = document.getElementById('btn-check-update');
+const updateCheckStatusEl = document.getElementById('update-check-status');
 const btnResetDefaults = document.getElementById('btn-reset-defaults');
 const btnForestChime = document.getElementById('btn-forest-chime');
 const btnChimeIntervalMinus = document.getElementById('btn-chime-interval-minus');
@@ -1250,7 +1561,6 @@ const goalReachedText = document.getElementById('goal-reached-text');
 const btnGoalContinue = document.getElementById('btn-goal-continue');
 const btnGoalFinish = document.getElementById('btn-goal-finish');
 
-// Модальное окно цели и дозора ворона
 const goalModal = document.getElementById('goal-modal');
 const goalModalTitle = document.getElementById('goal-modal-title');
 const goalModalSub = document.getElementById('goal-modal-sub');
@@ -1265,19 +1575,16 @@ const btnGoalSave = document.getElementById('btn-goal-save');
 const btnGoalClear = document.getElementById('btn-goal-clear');
 const btnGoalClose = document.getElementById('btn-goal-close');
 
-// Модальное окно «Управление»
 const controlsModal = document.getElementById('controls-modal');
 const controlsModalTitle = document.getElementById('controls-modal-title');
 const controlsModalSub = document.getElementById('controls-modal-sub');
 const controlsModalList = document.getElementById('controls-modal-list');
 const btnControlsBack = document.getElementById('btn-controls-back');
 
-// Модальное окно «О программе»
 const aboutModal = document.getElementById('about-modal');
 const aboutModalText = document.getElementById('about-modal-text');
 const btnAboutBack = document.getElementById('btn-about-back');
 
-// Модальное окно таймера
 const alarmModal = document.getElementById('alarm-modal');
 const alarmModalTitle = document.getElementById('alarm-modal-title');
 const alarmModalSub = document.getElementById('alarm-modal-sub');
@@ -1290,21 +1597,18 @@ const btnAlarmStart = document.getElementById('btn-alarm-start');
 const btnAlarmStop = document.getElementById('btn-alarm-stop');
 const btnAlarmClose = document.getElementById('btn-alarm-close');
 
-// Модальное окно подтверждения рестарта
 const restartModal = document.getElementById('restart-modal');
 const restartModalTitle = document.getElementById('restart-modal-title');
 const restartModalText = document.getElementById('restart-modal-text');
 const btnRestartCancel = document.getElementById('btn-restart-cancel');
 const btnRestartConfirm = document.getElementById('btn-restart-confirm');
 
-// Модальное окно подтверждения выхода
 const exitModal = document.getElementById('exit-modal');
 const exitModalTitle = document.getElementById('exit-modal-title');
 const exitModalText = document.getElementById('exit-modal-text');
 const btnExitCancel = document.getElementById('btn-exit-cancel');
 const btnExitConfirm = document.getElementById('btn-exit-confirm');
 
-// Модальное окно статистики завершённой сессии
 const summaryModal = document.getElementById('summary-modal');
 const summaryModalTitle = document.getElementById('summary-modal-title');
 const summaryModalSub = document.getElementById('summary-modal-sub');
@@ -1326,6 +1630,8 @@ let summaryShownForSession = false;
 function renderFallingLeaves() {
   if (!sceneBgEl) return;
   sceneBgEl.querySelectorAll('.falling-leaf').forEach((el) => el.remove());
+
+  if (leavesCount <= 0) return;
 
   const anims = ['leafFallRareA', 'leafFallRareB'];
   for (let i = 0; i < leavesCount; i++) {
@@ -1623,6 +1929,7 @@ function resetAllSettingsToDefault() {
   sfxEnabled = true;
   firefliesCount = 3;
   leavesCount = 2;
+  rainPower = 0;
   mistPower = 70;
   currentTrackId = MUSIC_TRACKS[0].id;
   currentSkinId = PUMPKIN_SKINS[0].id;
@@ -1641,6 +1948,7 @@ function resetAllSettingsToDefault() {
   localStorage.removeItem(SFX_KEY);
   localStorage.removeItem(FIREFLIES_KEY);
   localStorage.removeItem(LEAVES_KEY);
+  localStorage.removeItem(RAIN_KEY);
   localStorage.removeItem(MIST_KEY);
   localStorage.removeItem(TRACK_KEY);
   localStorage.removeItem(SKIN_KEY);
@@ -1664,6 +1972,7 @@ function resetAllSettingsToDefault() {
   applyCustomBackground();
   renderFireflies();
   renderFallingLeaves();
+  renderRainDrops();
   applyMistStrength();
   applyLanguageUI();
 }
@@ -1704,6 +2013,7 @@ function setAllSoundEnabled(enabled) {
     sound.stopAmbient();
     sound.stopIntroSound();
   }
+  syncRainAudio();
   applyLanguageUI();
 }
 
@@ -1816,7 +2126,7 @@ function syncSettingsControlsUI() {
   if (firefliesCountValEl) {
     firefliesCountValEl.textContent = String(firefliesCount);
   }
-  if (btnFirefliesMinus) btnFirefliesMinus.disabled = firefliesCount <= 2;
+  if (btnFirefliesMinus) btnFirefliesMinus.disabled = firefliesCount <= 0;
   if (btnFirefliesPlus) btnFirefliesPlus.disabled = firefliesCount >= 10;
 
   if (leavesCountValEl) {
@@ -1825,8 +2135,14 @@ function syncSettingsControlsUI() {
   if (btnLeavesMinus) btnLeavesMinus.disabled = leavesCount <= 0;
   if (btnLeavesPlus) btnLeavesPlus.disabled = leavesCount >= 8;
 
+  if (rainPowerSlider) rainPowerSlider.value = String(rainPower);
+  if (rainPowerValue) rainPowerValue.textContent = `${rainPower}%`;
+
   if (mistPowerSlider) mistPowerSlider.value = String(mistPower);
   if (mistPowerValue) mistPowerValue.textContent = `${mistPower}%`;
+
+  if (btnCheckUpdate) btnCheckUpdate.textContent = t('checkUpdateBtn');
+  if (updateCheckStatusEl) updateCheckStatusEl.textContent = updateCheckStatusText;
 
   if (btnForestChime) {
     btnForestChime.textContent = forestChimeEnabled ? t('sfxOn') : t('sfxOff');
@@ -1878,11 +2194,14 @@ function applyLanguageUI() {
   if (settingPopPowerLabelEl) settingPopPowerLabelEl.textContent = t('settingPopPower');
   if (settingFirefliesLabelEl) settingFirefliesLabelEl.textContent = t('settingFireflies');
   if (settingLeavesLabelEl) settingLeavesLabelEl.textContent = t('settingLeaves');
+  if (settingRainLabelEl) settingRainLabelEl.textContent = t('settingRain');
   if (settingMistLabelEl) settingMistLabelEl.textContent = t('settingMist');
   if (settingBgLabelEl) settingBgLabelEl.textContent = t('settingBg');
   if (settingCustomBgLabelEl) settingCustomBgLabelEl.textContent = t('settingCustomBg');
   if (btnChooseBg) btnChooseBg.textContent = t('chooseBgBtn');
   if (btnResetBg) btnResetBg.textContent = t('resetBgBtn');
+  if (settingCheckUpdateLabelEl) settingCheckUpdateLabelEl.textContent = t('settingCheckUpdate');
+  if (btnCheckUpdate) btnCheckUpdate.textContent = t('checkUpdateBtn');
   if (settingResetDefaultsLabelEl) settingResetDefaultsLabelEl.textContent = t('settingResetDefaults');
   if (btnResetDefaults) btnResetDefaults.textContent = t('resetDefaultsBtn');
   if (settingChimeLabelEl) settingChimeLabelEl.textContent = t('settingChime');
@@ -2684,6 +3003,35 @@ if (btnResetBg) {
   });
 }
 
+if (btnCheckUpdate) {
+  btnCheckUpdate.addEventListener('click', async () => {
+    playButtonClick();
+    updateCheckStatusText = t('updateChecking');
+    if (updateCheckStatusEl) updateCheckStatusEl.textContent = updateCheckStatusText;
+    btnCheckUpdate.disabled = true;
+
+    try {
+      if (window.pumpkyAPI && typeof window.pumpkyAPI.checkForUpdates === 'function') {
+        const res = await window.pumpkyAPI.checkForUpdates();
+        if (res && res.updateInfo && res.updateInfo.version && res.updateInfo.version !== APP_VERSION) {
+          updateCheckStatusText = t('updateAvailable', res.updateInfo.version);
+        } else if (res && res.ok === false) {
+          updateCheckStatusText = t('updateError');
+        } else {
+          updateCheckStatusText = t('updateNotAvailable');
+        }
+      } else {
+        updateCheckStatusText = t('updateUnavailableApi');
+      }
+    } catch (_) {
+      updateCheckStatusText = t('updateError');
+    } finally {
+      if (updateCheckStatusEl) updateCheckStatusEl.textContent = updateCheckStatusText;
+      btnCheckUpdate.disabled = false;
+    }
+  });
+}
+
 if (btnResetDefaults) {
   btnResetDefaults.addEventListener('click', () => {
     playButtonClick();
@@ -2794,6 +3142,7 @@ if (btnSfx) {
     } else {
       sound.stopIntroSound();
     }
+    syncRainAudio();
     applyLanguageUI();
   });
 }
@@ -2948,6 +3297,19 @@ if (btnLeavesPlus) {
     localStorage.setItem(LEAVES_KEY, String(leavesCount));
     renderFallingLeaves();
     syncSettingsControlsUI();
+  });
+}
+
+if (rainPowerSlider) {
+  rainPowerSlider.addEventListener('input', () => {
+    rainPower = clampRainPower(rainPowerSlider.value);
+    localStorage.setItem(RAIN_KEY, String(rainPower));
+    if (rainPowerValue) rainPowerValue.textContent = `${rainPower}%`;
+    renderRainDrops();
+  });
+
+  rainPowerSlider.addEventListener('change', () => {
+    playButtonClick();
   });
 }
 
@@ -3216,6 +3578,7 @@ window.addEventListener('DOMContentLoaded', () => {
   applyCustomBackground();
   renderFireflies();
   renderFallingLeaves();
+  renderRainDrops();
   applyMistStrength();
   applyLanguageUI();
 
@@ -3293,7 +3656,12 @@ function initGameUpdateBanner() {
   window.pumpkyAPI.onUpdateStatus((payload) => {
     if (!payload || !payload.state) return;
 
-    if (payload.state === 'available') {
+    if (payload.state === 'checking') {
+      updateCheckStatusText = t('updateChecking');
+      if (updateCheckStatusEl) updateCheckStatusEl.textContent = updateCheckStatusText;
+    } else if (payload.state === 'available') {
+      updateCheckStatusText = payload.version ? t('updateAvailable', payload.version) : '';
+      if (updateCheckStatusEl) updateCheckStatusEl.textContent = updateCheckStatusText;
       banner.classList.remove('hidden');
       installBtn.classList.add('hidden');
       const verText = payload.version ? ` v${payload.version}` : '';
@@ -3321,6 +3689,8 @@ function initGameUpdateBanner() {
       pctEl.textContent = '100%';
       fillEl.style.width = '100%';
     } else if (payload.state === 'error') {
+      updateCheckStatusText = t('updateError');
+      if (updateCheckStatusEl) updateCheckStatusEl.textContent = updateCheckStatusText;
       banner.classList.add('hidden');
     }
   });
