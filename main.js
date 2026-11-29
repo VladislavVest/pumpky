@@ -32,6 +32,12 @@ function createWindow() {
   return win;
 }
 
+function sendUpdateStatus(mainWindow, payload) {
+  if (mainWindow && !mainWindow.isDestroyed() && mainWindow.webContents) {
+    mainWindow.webContents.send('pumpky-update-status', payload);
+  }
+}
+
 function setupAutoUpdater(mainWindow) {
   if (!app.isPackaged) {
     return;
@@ -40,32 +46,50 @@ function setupAutoUpdater(mainWindow) {
   autoUpdater.autoDownload = true;
   autoUpdater.autoInstallOnAppQuit = true;
 
-  autoUpdater.on('error', (err) => {
-    console.error('Ошибка автообновления:', err == null ? 'unknown' : err.message);
+  autoUpdater.on('update-available', (info) => {
+    sendUpdateStatus(mainWindow, {
+      state: 'available',
+      version: info && info.version ? info.version : '',
+      percent: 0
+    });
+  });
+
+  autoUpdater.on('download-progress', (progress) => {
+    const pct = progress && typeof progress.percent === 'number'
+      ? Math.min(100, Math.max(0, Math.round(progress.percent)))
+      : 0;
+    sendUpdateStatus(mainWindow, {
+      state: 'downloading',
+      percent: pct
+    });
   });
 
   autoUpdater.on('update-downloaded', (info) => {
-    dialog.showMessageBox(mainWindow, {
-      type: 'info',
-      title: 'Обновление Pumpky',
-      message: `Скачана новая версия ${info.version}`,
-      detail: 'Перезапустить приложение сейчас, чтобы применить обновление?',
-      buttons: ['Перезапустить', 'Позже'],
-      defaultId: 0,
-      cancelId: 1
-    }).then((result) => {
-      if (result.response === 0) {
-        isInstallingUpdate = true;
-        setImmediate(() => {
-          app.removeAllListeners('window-all-closed');
-          autoUpdater.quitAndInstall(false, true);
-        });
-      }
+    sendUpdateStatus(mainWindow, {
+      state: 'downloaded',
+      version: info && info.version ? info.version : '',
+      percent: 100
+    });
+  });
+
+  autoUpdater.on('error', (err) => {
+    console.error('Ошибка автообновления:', err == null ? 'unknown' : err.message);
+    sendUpdateStatus(mainWindow, {
+      state: 'error',
+      message: err == null ? 'unknown' : err.message
     });
   });
 
   autoUpdater.checkForUpdates();
 }
+
+ipcMain.on('install-update-now', () => {
+  isInstallingUpdate = true;
+  setImmediate(() => {
+    app.removeAllListeners('window-all-closed');
+    autoUpdater.quitAndInstall(false, true);
+  });
+});
 
 ipcMain.on('quit-app', () => {
   app.quit();

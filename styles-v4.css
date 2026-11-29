@@ -1,0 +1,153 @@
+/* 1. Плавное скрытие верхней панели и карточек в режиме «Только лес» (H) */
+.topbar {
+  transition: opacity 0.45s ease, transform 0.45s ease;
+}
+
+.workspace.cards-hidden .topbar {
+  opacity: 0;
+  transform: translateY(-10px);
+  pointer-events: none;
+}
+
+/* 2. Режим фокуса: приглушаем остальные карточки, когда одна запущена */
+.pumpkin-card {
+  transition: opacity 0.32s ease, transform 0.25s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+}
+
+.pumpkin-card.is-dimmed {
+  opacity: 0.36;
+  filter: saturate(0.75);
+}
+
+.pumpkin-card.is-dimmed:hover {
+  opacity: 0.88;
+  filter: saturate(1);
+}
+
+/* Активная кнопка режима фокуса в верхней панели */
+#btn-focus-mode.is-active {
+  border-color: rgba(251, 146, 60, 0.65);
+  background: rgba(249, 115, 22, 0.22);
+  color: #ffedd5;
+  box-shadow: 0 0 14px rgba(249, 115, 22, 0.25);
+}
+
+/* 3. Более воздушные карточки: спокойный заголовок по умолчанию и компактный низ с заметкой */
+.task-title-box.is-placeholder {
+  opacity: 0.62;
+}
+
+.task-title-box.is-placeholder:hover {
+  opacity: 0.95;
+}
+
+.card-footer-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 22px;
+  margin-top: 2px;
+}
+
+.done-time-box.is-empty {
+  display: none;
+}
+
+.card-note-btn {
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(241, 245, 249, 0.65);
+  border-radius: 8px;
+  padding: 2px 6px;
+  font-size: 11px;
+  line-height: 1.2;
+  cursor: pointer;
+  opacity: 0.65;
+  transition: opacity 0.2s ease, background 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+}
+
+.card-note-btn:hover,
+.card-note-btn.has-note {
+  opacity: 1;
+  border-color: rgba(251, 191, 36, 0.45);
+  background: rgba(251, 191, 36, 0.14);
+}
+
+.card-note-btn:active {
+  transform: scale(0.94);
+}
+
+.card-note-input {
+  width: 100%;
+  margin-top: 6px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(251, 191, 36, 0.4);
+  background: rgba(10, 14, 24, 0.85);
+  color: #fff7ed;
+  font-size: 11.5px;
+  outline: none;
+  box-sizing: border-box;
+}
+
+.card-note-input::placeholder {
+  color: rgba(226, 232, 240, 0.45);
+}
+
+/* 4. Модальное окно раздела «Управление» */
+.controls-modal-card {
+  max-width: 640px;
+  text-align: left;
+}
+
+.controls-guide-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+  max-height: 58vh;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.controls-guide-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.controls-guide-num {
+  flex: 0 0 24px;
+  height: 24px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: #1f1408;
+  background: linear-gradient(135deg, #ffb142, #f97316);
+  margin-top: 1px;
+}
+
+.controls-guide-body {
+  min-width: 0;
+}
+
+.controls-guide-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: #fff3dc;
+  margin-bottom: 3px;
+}
+
+.controls-guide-desc {
+  font-size: 12px;
+  line-height: 1.45;
+  color: rgba(241, 245, 249, 0.78);
+}
