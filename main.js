@@ -1,8 +1,20 @@
-const { app, BrowserWindow, ipcMain, dialog } = require('electron');
+const { app, BrowserWindow, ipcMain } = require('electron');
 const { autoUpdater } = require('electron-updater');
 const path = require('path');
+const fs = require('fs');
 
 let isInstallingUpdate = false;
+let updaterLogPath = null;
+
+function writeUpdaterLog(level, msg) {
+  try {
+    if (!updaterLogPath) {
+      updaterLogPath = path.join(app.getPath('userData'), 'updater.log');
+    }
+    const line = `[${new Date().toISOString()}] [${level}] ${msg}\n`;
+    fs.appendFileSync(updaterLogPath, line);
+  } catch (_) {}
+}
 
 function createWindow() {
   const win = new BrowserWindow({
@@ -43,13 +55,23 @@ function setupAutoUpdater(mainWindow) {
     return;
   }
 
+  writeUpdaterLog('INFO', 'setupAutoUpdater started');
+
+  autoUpdater.logger = {
+    info: (msg) => writeUpdaterLog('INFO', String(msg)),
+    warn: (msg) => writeUpdaterLog('WARN', String(msg)),
+    error: (msg) => writeUpdaterLog('ERROR', String(msg))
+  };
+
   autoUpdater.autoDownload = true;
   autoUpdater.autoInstallOnAppQuit = true;
 
   autoUpdater.on('update-available', (info) => {
+    const ver = info && info.version ? info.version : '';
+    writeUpdaterLog('INFO', `EVENT update-available: ${ver || 'unknown'}`);
     sendUpdateStatus(mainWindow, {
       state: 'available',
-      version: info && info.version ? info.version : '',
+      version: ver,
       percent: 0
     });
   });
@@ -65,18 +87,22 @@ function setupAutoUpdater(mainWindow) {
   });
 
   autoUpdater.on('update-downloaded', (info) => {
+    const ver = info && info.version ? info.version : 'unknown';
+    writeUpdaterLog('INFO', `EVENT update-downloaded: ${ver}`);
     sendUpdateStatus(mainWindow, {
       state: 'downloaded',
-      version: info && info.version ? info.version : '',
+      version: ver,
       percent: 100
     });
   });
 
   autoUpdater.on('error', (err) => {
-    console.error('Ошибка автообновления:', err == null ? 'unknown' : err.message);
+    const errMsg = err == null ? 'unknown' : (err.message || String(err));
+    console.error('Ошибка автообновления:', errMsg);
+    writeUpdaterLog('ERROR', `EVENT error: ${errMsg}`);
     sendUpdateStatus(mainWindow, {
       state: 'error',
-      message: err == null ? 'unknown' : err.message
+      message: errMsg
     });
   });
 
@@ -85,6 +111,7 @@ function setupAutoUpdater(mainWindow) {
 
 ipcMain.on('install-update-now', () => {
   isInstallingUpdate = true;
+  writeUpdaterLog('INFO', 'IPC install-update-now -> quitAndInstall');
   setImmediate(() => {
     app.removeAllListeners('window-all-closed');
     autoUpdater.quitAndInstall(false, true);
@@ -117,6 +144,8 @@ ipcMain.handle('pumpky:check-for-updates', async () => {
     const result = await autoUpdater.checkForUpdates();
     return { ok: true, updateInfo: result && result.updateInfo ? result.updateInfo : null };
   } catch (err) {
-    return { ok: false, error: err && err.message ? err.message : String(err) };
+    const errMsg = err && err.message ? err.message : String(err);
+    writeUpdaterLog('ERROR', `IPC check-for-updates error: ${errMsg}`);
+    return { ok: false, error: errMsg };
   }
 });

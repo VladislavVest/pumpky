@@ -1,4 +1,4 @@
-const APP_VERSION = '1.0.7';
+const APP_VERSION = '1.1.3';
 
 const introOverlay = document.getElementById('intro-overlay');
 const introVideo = document.getElementById('intro-video');
@@ -655,7 +655,8 @@ function ensureAudioContext() {
 }
 
 function syncRainAudio() {
-  const shouldPlay = rainPower > 0 && sfxEnabled;
+  const rainVolPct = window.PumpkyFeatures ? window.PumpkyFeatures.getRainSoundVolume() : 50;
+  const shouldPlay = rainPower > 0 && rainVolPct > 0 && sfxEnabled;
   if (!shouldPlay) {
     if (rainGainNode && clickAudioCtx) {
       try {
@@ -699,8 +700,9 @@ function syncRainAudio() {
       rainNoiseNode.start();
     }
 
+    const soundLevel = rainVolPct / 100;
     const intensity = rainPower / 100;
-    const targetGain = 0.015 + intensity * 0.095;
+    const targetGain = (0.015 + intensity * 0.085) * soundLevel;
     rainFilterNode.frequency.setTargetAtTime(750 + intensity * 750, ctx.currentTime, 0.12);
     rainGainNode.gain.setTargetAtTime(targetGain, ctx.currentTime, 0.12);
   } catch (_) { }
@@ -2107,6 +2109,7 @@ function updateTopStatsMeta() {
     btnFocusMode.classList.toggle('is-active', focusModeEnabled);
     btnFocusMode.textContent = t('focusBtn');
   }
+  if (window.PumpkyFeatures) window.PumpkyFeatures.syncGoalChipGlow();
 }
 
 function syncSettingsControlsUI() {
@@ -3485,7 +3488,6 @@ if (restartModal) {
 btnMenu.addEventListener('click', () => {
   playButtonClick();
   state.pumpkins.forEach(p => {
-    p.running = false;
     p.lastTickAt = null;
   });
   saveState();
@@ -3581,6 +3583,8 @@ window.addEventListener('DOMContentLoaded', () => {
   renderRainDrops();
   applyMistStrength();
   applyLanguageUI();
+
+  if (window.PumpkyFeatures) window.PumpkyFeatures.initRainVolumeControl();
 
   if (btnSkipIntro) {
     btnSkipIntro.addEventListener('click', () => {
@@ -3691,7 +3695,107 @@ function initGameUpdateBanner() {
     } else if (payload.state === 'error') {
       updateCheckStatusText = t('updateError');
       if (updateCheckStatusEl) updateCheckStatusEl.textContent = updateCheckStatusText;
-      banner.classList.add('hidden');
+      banner.classList.remove('hidden');
+      installBtn.classList.add('hidden');
+      titleEl.textContent = payload.message ? `⚠️ ${payload.message}` : `⚠️ ${t('updateError')}`;
     }
   });
 }
+
+// === ГАРАНТИРОВАННЫЙ ТИКЕР ПРИ ОТКРЫТЫХ НАСТРОЙКАХ И ВОЗВРАТЕ НА ПОЛЯНУ ===
+(function () {
+  if (window.__vestimoKeepAliveTickerInstalled) return;
+  window.__vestimoKeepAliveTickerInstalled = true;
+
+  let prevNow = Date.now();
+
+  function tickPumpkinsByRealTime() {
+    const now = Date.now();
+    const diffSec = Math.floor((now - prevNow) / 1000);
+    if (diffSec <= 0) return false;
+    prevNow += diffSec * 1000;
+
+    if (typeof state === 'undefined' || !Array.isArray(state.pumpkins)) {
+      return false;
+    }
+
+    let anyUpdated = false;
+    for (const p of state.pumpkins) {
+      if (p && p.running && !p.popped) {
+        p.seconds = (Number(p.seconds) || 0) + diffSec;
+        p.lastTickAt = now;
+        anyUpdated = true;
+      }
+    }
+
+    if (anyUpdated) {
+      if (typeof checkForestChimeByWorkedTime === 'function') checkForestChimeByWorkedTime();
+      if (typeof checkSessionGoalReached === 'function') checkSessionGoalReached();
+      if (typeof updateTopStatsMeta === 'function') updateTopStatsMeta();
+
+      const ws = document.getElementById('workspace');
+      if (ws && !ws.classList.contains('hidden') && typeof renderGarden === 'function') {
+        renderGarden();
+      }
+    }
+
+    return anyUpdated;
+  }
+
+  // Работает постоянно с момента загрузки app.js — и в настройках, и на поляне
+  setInterval(tickPumpkinsByRealTime, 500);
+
+  // При возврате на экран поляны сразу дотягиваем время и перерисовываем карточки
+  if (typeof openWorkspace === 'function') {
+    const originalOpenWorkspace = openWorkspace;
+    window.openWorkspace = function (...args) {
+      const result = originalOpenWorkspace.apply(this, args);
+      tickPumpkinsByRealTime();
+      if (typeof renderGarden === 'function') {
+        renderGarden();
+      }
+      return result;
+    };
+  }
+})();
+
+// === СОХРАНЕНИЕ СОСТОЯНИЯ АКТИВНЫХ ТЫКВ ПРИ ВХОДЕ/ВЫХОДЕ ИЗ МЕНЮ ===
+(function () {
+  if (window.__vestimoKeepRunningOnReturnInstalled) return;
+  window.__vestimoKeepRunningOnReturnInstalled = true;
+
+  let runningIdsBeforeMenu = [];
+
+  if (typeof openMenu === 'function') {
+    const origOpenMenu = openMenu;
+    window.openMenu = function (...args) {
+      if (typeof state !== 'undefined' && Array.isArray(state.pumpkins)) {
+        runningIdsBeforeMenu = state.pumpkins
+          .filter(p => p && p.running && !p.popped)
+          .map(p => p.id);
+      }
+      return origOpenMenu.apply(this, args);
+    };
+  }
+
+  if (typeof openWorkspace === 'function') {
+    const origOpenWorkspace = openWorkspace;
+    window.openWorkspace = function (...args) {
+      const res = origOpenWorkspace.apply(this, args);
+      if (typeof state !== 'undefined' && Array.isArray(state.pumpkins) && runningIdsBeforeMenu.length > 0) {
+        const now = Date.now();
+        for (const p of state.pumpkins) {
+          if (p && !p.popped && runningIdsBeforeMenu.includes(p.id)) {
+            p.running = true;
+            p.lastTickAt = now;
+          }
+        }
+        runningIdsBeforeMenu = [];
+        if (typeof renderGarden === 'function') {
+          renderGarden();
+        }
+      }
+      return res;
+    };
+  }
+})();
