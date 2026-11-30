@@ -241,6 +241,7 @@
 
         <button type="button" id="btn-save" class="top-btn">💾 Сохранить</button>
         <button type="button" id="btn-restart" class="top-btn">🔄 Рестарт</button>
+        <button type="button" id="btn-open-stats" class="top-btn">📊 Статы</button>
         <button type="button" id="btn-menu" class="top-btn">⚙ Меню</button>
         <button type="button" id="btn-exit" class="top-btn top-btn-danger">⏻ Выход</button>
       </div>
@@ -300,6 +301,41 @@
       <div class="modal-actions">
         <button type="button" id="btn-goal-continue" class="primary-btn compact-btn">Продолжить</button>
         <button type="button" id="btn-goal-finish" class="secondary-btn compact-btn">Завершить сессию</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Модальное окно «Статистика» -->
+  <div id="stats-modal" class="confirm-modal hidden">
+    <div class="confirm-card summary-card">
+      <h2 id="stats-modal-title" class="modal-title">📊 Статистика</h2>
+      <p id="stats-modal-sub" class="modal-subtitle">Прогресс и время работы за сессию и всё время.</p>
+
+      <div class="summary-stats">
+        <div class="summary-row">
+          <span>Закрыто тыкв (сессия)</span>
+          <strong id="stats-session-done">0 / 0</strong>
+        </div>
+        <div class="summary-row">
+          <span>Время фокуса (сессия)</span>
+          <strong id="stats-session-time">00:00:00</strong>
+        </div>
+        <div class="summary-row">
+          <span>Цель сессии</span>
+          <strong id="stats-goal-progress">Не задана</strong>
+        </div>
+        <div class="summary-row">
+          <span>Всего закрыто тыкв</span>
+          <strong id="stats-all-done">0</strong>
+        </div>
+        <div class="summary-row">
+          <span>Всего минут в фокусе</span>
+          <strong id="stats-all-minutes">0 мин</strong>
+        </div>
+      </div>
+
+      <div class="modal-actions" style="margin-top: 14px;">
+        <button type="button" id="btn-stats-close" class="primary-btn compact-btn">Закрыть</button>
       </div>
     </div>
   </div>
@@ -430,5 +466,6 @@
 
   <script src="app.js"></script>
   <script src="pumpky-features.js"></script>
+  <script src="pumpky-extras.js"></script>
 </body>
 </html>

@@ -350,7 +350,11 @@ const I18N = {
       { name: 'Название и порядок', desc: 'Клик по названию меняет текст задачи; перетаскивание карточки меняет тыквы местами.' },
       { name: 'Кнопка «🎃 Тыква ▾»', desc: 'Открывает меню: «+ Тыква», «− Тыква» и «Скрыть / Показать лопнутые».' },
       { name: 'Цель и дозор ворона (🔥)', desc: 'Клик по плашке 🔥 открывает цель в минутах (30 / 60 / 90 / 120 или своё число), а также включение/выключение и интервал дозора ворона (crow.wav) по наработанному времени. При достижении цели звучит OWL.wav и открывается окно выбора.' },
-      { name: 'Режим фокуса и лес (H)', desc: '«🎯 Фокус» приглушает остальные карточки во время работы. Клавиша H или «🌲 Фон» в настройках скрывает интерфейс для просмотра леса.' }
+      { name: 'Режим фокуса и лес (H)', desc: '«🎯 Фокус» приглушает остальные карточки во время работы. Клавиша H или «🌲 Фон» в настройках скрывает интерфейс для просмотра леса.' },
+      { name: 'Горячие клавиши (Space, F, T)', desc: 'Пробел (Space) ставит на паузу активную тыкву или запускает таймер; F переключает режим «Фокус»; T открывает или закрывает «Таймер»; H скрывает интерфейс для просмотра леса.' },
+      {
+        name: 'Прогресс цели и статистика (📊)', desc: 'В плашке цели (🔥) отображается полоска выполнения и усиливается свечение по мере приближения к цели. Кнопка «📊 Статы» открывает журнал завершённых сессий: минуты за сегодня, тыквы за 7 дней, частый трек и скин.'
+      }
     ]
   },
   en: {
@@ -472,7 +476,11 @@ const I18N = {
       { name: 'Title & swap order', desc: 'Click a task title to edit it; drag cards to swap their order on the field.' },
       { name: '«🎃 Pumpkin ▾» menu', desc: 'Opens actions: «+ Pumpkin», «− Pumpkin», and «Hide / Show popped».' },
       { name: 'Goal & crow patrol (🔥)', desc: 'Click 🔥 to set a minute goal (30 / 60 / 90 / 120 or custom), plus toggle and set the interval of the crow patrol (crow.wav) on worked time. Reaching the goal plays OWL.wav with continue/finish options.' },
-      { name: 'Focus mode & forest (H)', desc: '«🎯 Focus» dims idle cards while one runs. Press H or toggle Forest view in Settings to admire the scene.' }
+      { name: 'Focus mode & forest (H)', desc: '«🎯 Focus» dims idle cards while one runs. Press H or toggle Forest view in Settings to admire the scene.' },
+      { name: 'Hotkeys (Space, F, T)', desc: 'Space pauses the active pumpkin or starts a timer; F toggles Focus mode; T opens or closes the Timer modal; H toggles the clean forest view.'},
+      { name: 'Goal progress & stats (📊)', desc: 'The goal chip (🔥) shows a progress bar and glow as you approach your target. «📊 Stats» opens your local session log: minutes today, pumpkins popped over 7 days, top track, and top skin.'
+      }
+
     ]
   }
 };
@@ -657,7 +665,7 @@ function ensureAudioContext() {
 function syncRainAudio() {
   const rainVolPct = window.PumpkyFeatures ? window.PumpkyFeatures.getRainSoundVolume() : 50;
   const shouldPlay = rainPower > 0 && rainVolPct > 0;
-    if (!shouldPlay) {
+  if (!shouldPlay) {
     if (rainGainNode && clickAudioCtx) {
       try {
         rainGainNode.gain.setTargetAtTime(0.0001, clickAudioCtx.currentTime, 0.08);
@@ -1286,15 +1294,15 @@ function playFireflyClickSounds() {
     if (sound.bgmAudio && sound.bgmAudio.paused && sound.musicEnabled) {
       sound.startAmbient();
     }
-  } catch (_) {}
+  } catch (_) { }
 
   try {
     playButtonClick();
-  } catch (_) {}
+  } catch (_) { }
 
   try {
     sound.playWindSound();
-  } catch (_) {}
+  } catch (_) { }
 
   try {
     if (!fireflyChimeAudio) {
@@ -1303,8 +1311,8 @@ function playFireflyClickSounds() {
     fireflyChimeAudio.volume = 0.22;
     fireflyChimeAudio.currentTime = 0;
     const p = fireflyChimeAudio.play();
-    if (p && typeof p.catch === 'function') p.catch(() => {});
-  } catch (_) {}
+    if (p && typeof p.catch === 'function') p.catch(() => { });
+  } catch (_) { }
 }
 
 function stepFireflies(now) {
@@ -3857,8 +3865,8 @@ function initGameUpdateBanner() {
         const cards = document.querySelectorAll('#garden-grid .pumpkin-card');
         const visiblePumpkins = prevHide
           ? state.pumpkins.filter(
-              p => !p.popped || (window.__tempAllowPoppedIds && window.__tempAllowPoppedIds.has(p.id))
-            )
+            p => !p.popped || (window.__tempAllowPoppedIds && window.__tempAllowPoppedIds.has(p.id))
+          )
           : state.pumpkins;
 
         cards.forEach((card, idx) => {

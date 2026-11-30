@@ -21,7 +21,8 @@
       "pumpky-features.js",
       "main.js",
       "preload.js",
-      "Sourses/**/*"
+      "Sourses/**/*",
+      "pumpky-extras.js"
     ],
     "win": {
       "target": [

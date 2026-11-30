@@ -2511,3 +2511,130 @@ input[type="range"]::-moz-range-thumb {
   position: relative;
   display: inline-flex;
 }
+
+.goal-chip-enhanced {
+  position: relative;
+  overflow: hidden;
+  transition: box-shadow 0.35s ease, border-color 0.35s ease;
+}
+
+.goal-chip-enhanced.has-goal-bar.is-goal-near {
+  box-shadow: 0 0 14px rgba(251, 146, 60, 0.35);
+}
+
+.goal-chip-enhanced.has-goal-bar.is-goal-complete {
+  box-shadow: 0 0 18px rgba(74, 222, 128, 0.42);
+}
+
+.goal-chip-label {
+  position: relative;
+  z-index: 1;
+}
+
+.goal-chip-progress-track {
+  display: none;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.12);
+  pointer-events: none;
+}
+
+.goal-chip-enhanced.has-goal-bar .goal-chip-progress-track {
+  display: block;
+}
+
+.goal-chip-progress-fill {
+  display: block;
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #f97316, #fbbf24);
+  transition: width 0.35s ease, background 0.35s ease;
+}
+
+.goal-chip-enhanced.is-goal-complete .goal-chip-progress-fill {
+  background: linear-gradient(90deg, #22c55e, #a3e635);
+}
+
+.stats-modal-card {
+  max-width: 520px;
+}
+
+.stats-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 12px 0;
+}
+
+.stats-kpi-box {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+.stats-kpi-label {
+  font-size: 12px;
+  opacity: 0.75;
+}
+
+.stats-kpi-val {
+  font-size: 18px;
+  font-weight: 700;
+  margin-top: 2px;
+}
+
+.stats-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.stats-meta-pill {
+  font-size: 12px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.stats-history-list {
+  max-height: 220px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.stats-row-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  font-size: 13px;
+}
+
+.stats-row-sub {
+  font-size: 11px;
+  opacity: 0.7;
+  margin-top: 2px;
+}
+
+.stats-row-right {
+  text-align: right;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.stats-empty {
+  font-size: 13px;
+  opacity: 0.7;
+  padding: 12px 0;
+}
