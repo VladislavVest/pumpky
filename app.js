@@ -1,4 +1,4 @@
-const APP_VERSION = '1.1.3';
+const APP_VERSION = '1.1.9';
 
 const introOverlay = document.getElementById('intro-overlay');
 const introVideo = document.getElementById('intro-video');
@@ -656,8 +656,8 @@ function ensureAudioContext() {
 
 function syncRainAudio() {
   const rainVolPct = window.PumpkyFeatures ? window.PumpkyFeatures.getRainSoundVolume() : 50;
-  const shouldPlay = rainPower > 0 && rainVolPct > 0 && sfxEnabled;
-  if (!shouldPlay) {
+  const shouldPlay = rainPower > 0 && rainVolPct > 0;
+    if (!shouldPlay) {
     if (rainGainNode && clickAudioCtx) {
       try {
         rainGainNode.gain.setTargetAtTime(0.0001, clickAudioCtx.currentTime, 0.08);
@@ -2769,45 +2769,12 @@ function startGlobalTicker() {
 
   tickerInterval = setInterval(() => {
     const now = Date.now();
-    const elapsedSec = Math.max(0, Math.floor((now - lastTickerNow) / 1000));
-    if (elapsedSec <= 0) return;
     lastTickerNow = now;
 
     const glowPeak = Math.sin((now / 2400) * Math.PI) > 0;
     gardenGrid.querySelectorAll('.pumpkin-card.running').forEach(card => {
       card.classList.toggle('glow-peak', glowPeak);
     });
-
-    let changed = false;
-    state.pumpkins.forEach(p => {
-      if (p.running && !p.popped) {
-        p.seconds += elapsedSec;
-        p.lastTickAt = now;
-        changed = true;
-      }
-    });
-
-    if (!changed) return;
-
-    checkForestChimeByWorkedTime();
-    checkSessionGoalReached();
-
-    if (editingTaskId !== null) {
-      const cards = gardenGrid.querySelectorAll('.pumpkin-card');
-      state.pumpkins.forEach((p, idx) => {
-        const pill = cards[idx] && cards[idx].querySelector('.timer-pill');
-        if (pill) {
-          pill.textContent = p.running ? `⏸ ${formatDuration(p.seconds)}` : `▶ ${formatDuration(p.seconds)}`;
-        }
-      });
-      updateTopStatsMeta();
-    } else {
-      renderGarden();
-    }
-
-    if (state.pumpkins.some(p => p.running && p.seconds % 10 === 0)) {
-      saveState();
-    }
   }, 500);
 }
 
@@ -3702,6 +3669,7 @@ function initGameUpdateBanner() {
 }
 
 // === ГАРАНТИРОВАННЫЙ ТИКЕР ПРИ ОТКРЫТЫХ НАСТРОЙКАХ И ВОЗВРАТЕ НА ПОЛЯНУ ===
+// === ГАРАНТИРОВАННЫЙ ТИКЕР ПРИ ОТКРЫТЫХ НАСТРОЙКАХ И ВОЗВРАТЕ НА ПОЛЯНУ ===
 (function () {
   if (window.__vestimoKeepAliveTickerInstalled) return;
   window.__vestimoKeepAliveTickerInstalled = true;
@@ -3710,9 +3678,11 @@ function initGameUpdateBanner() {
 
   function tickPumpkinsByRealTime() {
     const now = Date.now();
-    const diffSec = Math.floor((now - prevNow) / 1000);
-    if (diffSec <= 0) return false;
-    prevNow += diffSec * 1000;
+    const rawDiffSec = Math.floor((now - prevNow) / 1000);
+    if (rawDiffSec <= 0) return false;
+
+    const diffSec = Math.min(2, rawDiffSec);
+    prevNow = now;
 
     if (typeof state === 'undefined' || !Array.isArray(state.pumpkins)) {
       return false;
@@ -3732,22 +3702,35 @@ function initGameUpdateBanner() {
       if (typeof checkSessionGoalReached === 'function') checkSessionGoalReached();
       if (typeof updateTopStatsMeta === 'function') updateTopStatsMeta();
 
-      const ws = document.getElementById('workspace');
-      if (ws && !ws.classList.contains('hidden') && typeof renderGarden === 'function') {
-        renderGarden();
+      if (typeof editingTaskId !== 'undefined' && editingTaskId !== null) {
+        const cards = document.querySelectorAll('#garden-grid .pumpkin-card');
+        state.pumpkins.forEach((p, idx) => {
+          const pill = cards[idx] && cards[idx].querySelector('.timer-pill');
+          if (pill) {
+            pill.textContent = p.running ? `⏸ ${formatDuration(p.seconds)}` : `▶ ${formatDuration(p.seconds)}`;
+          }
+        });
+      } else {
+        const ws = document.getElementById('workspace');
+        if (ws && !ws.classList.contains('hidden') && typeof renderGarden === 'function') {
+          renderGarden();
+        }
+      }
+
+      if (state.pumpkins.some(p => p.running && p.seconds % 10 === 0) && typeof saveState === 'function') {
+        saveState();
       }
     }
 
     return anyUpdated;
   }
 
-  // Работает постоянно с момента загрузки app.js — и в настройках, и на поляне
   setInterval(tickPumpkinsByRealTime, 500);
 
-  // При возврате на экран поляны сразу дотягиваем время и перерисовываем карточки
   if (typeof openWorkspace === 'function') {
     const originalOpenWorkspace = openWorkspace;
     window.openWorkspace = function (...args) {
+      prevNow = Date.now();
       const result = originalOpenWorkspace.apply(this, args);
       tickPumpkinsByRealTime();
       if (typeof renderGarden === 'function') {
@@ -3802,6 +3785,7 @@ function initGameUpdateBanner() {
 
 
 // === ФИКС v2: АНИМАЦИЯ ПРИ «СКРЫТЬ ЛОПНУТЫЕ» + ЧЕСТНОЕ ВРЕМЯ ЦЕЛИ ПО DATE.NOW() ===
+// === ФИКС v2: АНИМАЦИЯ ПРИ «СКРЫТЬ ЛОПНУТЫЕ» + НЕЗАВИСИМОЕ ВРЕМЯ ЦЕЛИ ===
 (function () {
   if (window.__vestimoGoalAndHidePatchV2Installed) return;
   window.__vestimoGoalAndHidePatchV2Installed = true;
@@ -3811,27 +3795,16 @@ function initGameUpdateBanner() {
   let goalLastRealMs = Date.now();
   const pendingHideIds = new Set();
 
-  function hasAnyActiveRunningPumpkin() {
-    if (typeof state === 'undefined' || !Array.isArray(state.pumpkins)) return false;
-    return state.pumpkins.some(p => Boolean(p && p.running && !p.popped));
-  }
-
   function stepGoalRealTime() {
     const now = Date.now();
     const dtMs = Math.max(0, Math.min(2000, now - goalLastRealMs));
     goalLastRealMs = now;
 
-    if (
-      !goalPaused &&
-      typeof goalMinutes === 'number' &&
-      goalMinutes > 0 &&
-      hasAnyActiveRunningPumpkin()
-    ) {
+    if (!goalPaused && typeof goalMinutes === 'number' && goalMinutes > 0) {
       goalActiveMs += dtMs;
     }
   }
 
-  // Перехват лопанья: сохраняем анимацию/брызги даже при включённом «Скрыть лопнутые»
   if (typeof togglePopPumpkin === 'function') {
     const origTogglePop = togglePopPumpkin;
     window.togglePopPumpkin = function (id, ...rest) {
@@ -3872,7 +3845,6 @@ function initGameUpdateBanner() {
     };
   }
 
-  // Добавляем data-pumpkin-id на карточки при рендере, чтобы находить их для анимации
   if (typeof renderGarden === 'function') {
     const origRenderGarden = renderGarden;
     window.renderGarden = function (...args) {

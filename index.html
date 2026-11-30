@@ -217,6 +217,8 @@
       </div>
 
       <div class="topbar-actions">
+        <button type="button" id="btn-focus-mode" class="top-btn">🎯 Фокус</button>
+
         <div class="pumpkin-menu-wrap">
           <button type="button" id="btn-pumpkin-menu" class="top-btn" aria-expanded="false">🎃 Тыква ▾</button>
           <div id="pumpkin-popover" class="pumpkin-popover hidden">
@@ -226,11 +228,17 @@
           </div>
         </div>
 
-        <button type="button" id="btn-focus-mode" class="top-btn">🎯 Фокус</button>
-        <button type="button" id="btn-top-sound" class="top-btn">
-          <span id="crow-icon-slot"></span>
-          <span id="btn-top-sound-text">Звук</span>
-        </button>
+        <div class="sound-menu-wrap">
+          <button type="button" id="btn-top-sound" class="top-btn" aria-expanded="false">
+            <span id="crow-icon-slot"></span>
+            <span id="btn-top-sound-text">Звук ▾</span>
+          </button>
+          <div id="sound-popover" class="pumpkin-popover hidden">
+            <button type="button" id="btn-sound-mute-all" class="popover-item">🔇 Выкл все звуки</button>
+            <button type="button" id="btn-sound-only-sfx" class="popover-item">🔔 Только эффекты</button>
+          </div>
+        </div>
+
         <button type="button" id="btn-save" class="top-btn">💾 Сохранить</button>
         <button type="button" id="btn-restart" class="top-btn">🔄 Рестарт</button>
         <button type="button" id="btn-menu" class="top-btn">⚙ Меню</button>
@@ -422,6 +430,5 @@
 
   <script src="app.js"></script>
   <script src="pumpky-features.js"></script>
-  <script src="app.js"></script>
 </body>
 </html>

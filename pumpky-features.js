@@ -59,13 +59,13 @@ function syncGoalChipGlow() {
   if (!chip) return;
 
   const hasGoal = typeof goalMinutes === 'number' && goalMinutes > 0;
-  const anyRunning = typeof state !== 'undefined' && Array.isArray(state.pumpkins)
-    ? state.pumpkins.some(p => Boolean(p && p.running && !p.popped))
-    : false;
   const workedMins = typeof getTotalWorkedMinutes === 'function' ? getTotalWorkedMinutes() : 0;
 
-  chip.classList.toggle('is-goal-active', Boolean(hasGoal && anyRunning));
-  chip.classList.toggle('is-goal-done', Boolean(hasGoal && workedMins >= goalMinutes));
+  chip.classList.toggle('is-goal-active', hasGoal);
+  chip.classList.toggle('is-goal-done', hasGoal && workedMins >= goalMinutes);
+  if (!hasGoal) {
+    chip.classList.remove('goal-reached');
+  }
 }
 
 function syncAfterReturn() {
@@ -96,10 +96,192 @@ document.addEventListener('visibilitychange', () => {
   }
 });
 
+function initTopSoundMenu() {
+  const oldBtn = document.getElementById('btn-top-sound');
+  const popover = document.getElementById('sound-popover');
+  const btnMuteAll = document.getElementById('btn-sound-mute-all');
+  const btnOnlySfx = document.getElementById('btn-sound-only-sfx');
+  if (!oldBtn || !popover || oldBtn.dataset.soundMenuBound === '1') return;
+
+  const btn = oldBtn.cloneNode(true);
+  btn.dataset.soundMenuBound = '1';
+  oldBtn.parentNode.replaceChild(btn, oldBtn);
+
+  const isSfxActive = () => (typeof sfxEnabled !== 'undefined' ? Boolean(sfxEnabled) : true);
+  const isMusicActive = () => {
+    if (typeof sound !== 'undefined' && sound) return Boolean(sound.musicEnabled);
+    if (typeof musicEnabled !== 'undefined') return Boolean(musicEnabled);
+    return true;
+  };
+
+  const setSfxState = (val) => {
+    if (typeof sfxEnabled !== 'undefined') sfxEnabled = Boolean(val);
+    if (typeof SFX_KEY !== 'undefined') {
+      localStorage.setItem(SFX_KEY, String(Boolean(val)));
+    }
+    if (!val && typeof sound !== 'undefined' && sound && typeof sound.stopIntroSound === 'function') {
+      sound.stopIntroSound();
+    }
+  };
+
+  const setMusicState = (val) => {
+    const next = Boolean(val);
+    if (typeof sound !== 'undefined' && sound) {
+      sound.musicEnabled = next;
+      if (next) {
+        if (typeof sound.startAmbient === 'function') sound.startAmbient();
+      } else {
+        if (typeof sound.stopAmbient === 'function') sound.stopAmbient();
+      }
+    }
+    if (typeof musicEnabled !== 'undefined') {
+      musicEnabled = next;
+    }
+  };
+
+  const closeMenu = () => {
+    popover.classList.add('hidden');
+    btn.setAttribute('aria-expanded', 'false');
+  };
+
+  const syncSoundMenuUI = () => {
+    const sfxOn = isSfxActive();
+    const musicOn = isMusicActive();
+    const allMuted = !sfxOn && !musicOn;
+    const onlySfx = sfxOn && !musicOn;
+
+    const textEl = document.getElementById('btn-top-sound-text');
+    if (textEl) {
+      textEl.textContent = allMuted ? 'Без звука ▾' : (onlySfx ? 'Эффекты ▾' : 'Звук ▾');
+    }
+
+    const iconSlot = document.getElementById('crow-icon-slot');
+    if (iconSlot && typeof createCrowSVG === 'function') {
+      iconSlot.innerHTML = createCrowSVG(allMuted);
+    }
+
+    btn.classList.toggle('is-muted', allMuted);
+
+    if (btnMuteAll) {
+      btnMuteAll.textContent = allMuted ? '🔊 Вкл все звуки' : '🔇 Выкл все звуки';
+      btnMuteAll.classList.toggle('is-active', allMuted);
+    }
+
+    if (btnOnlySfx) {
+      btnOnlySfx.textContent = onlySfx ? '🎵 Музыка + эффекты' : '🔔 Только эффекты';
+      btnOnlySfx.classList.toggle('is-active', onlySfx);
+    }
+  };
+
+  btn.addEventListener('click', (e) => {
+    e.stopPropagation();
+    const isHidden = popover.classList.contains('hidden');
+    if (isHidden) {
+      syncSoundMenuUI();
+      popover.classList.remove('hidden');
+      btn.setAttribute('aria-expanded', 'true');
+    } else {
+      closeMenu();
+    }
+  });
+
+  if (btnMuteAll) {
+    btnMuteAll.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const allMuted = !isSfxActive() && !isMusicActive();
+
+      if (allMuted) {
+        // Включаем всё обратно
+        setSfxState(true);
+        setMusicState(true);
+        if (typeof forestChimeEnabled !== 'undefined') {
+          forestChimeEnabled = true;
+          if (typeof CHIME_ENABLED_KEY !== 'undefined') {
+            localStorage.setItem(CHIME_ENABLED_KEY, 'true');
+          }
+        }
+        if (typeof rainPower !== 'undefined' && rainPower === 0) {
+          const savedRain = parseInt(localStorage.getItem('pumpky_muted_prev_rain_v1') || '50', 10);
+          rainPower = Number.isFinite(savedRain) && savedRain > 0 ? savedRain : 50;
+          if (typeof RAIN_KEY !== 'undefined') localStorage.setItem(RAIN_KEY, String(rainPower));
+          if (typeof renderRainDrops === 'function') renderRainDrops();
+        }
+        if (typeof setRainSoundVolume === 'function' && getRainSoundVolume() === 0) {
+          setRainSoundVolume(50);
+        }
+      } else {
+        // Выключаем все звуки
+        if (typeof rainPower !== 'undefined' && rainPower > 0) {
+          localStorage.setItem('pumpky_muted_prev_rain_v1', String(rainPower));
+          rainPower = 0;
+          if (typeof RAIN_KEY !== 'undefined') localStorage.setItem(RAIN_KEY, '0');
+          if (typeof renderRainDrops === 'function') renderRainDrops();
+        }
+        setSfxState(false);
+        setMusicState(false);
+      }
+
+      if (typeof syncRainAudio === 'function') syncRainAudio();
+      if (typeof applyLanguageUI === 'function') applyLanguageUI();
+      if (typeof syncSettingsControlsUI === 'function') syncSettingsControlsUI();
+      if (typeof saveState === 'function') saveState();
+      syncSoundMenuUI();
+      if (!allMuted === false && typeof playButtonClick === 'function') {
+        playButtonClick();
+      }
+      closeMenu();
+    });
+  }
+
+  if (btnOnlySfx) {
+    btnOnlySfx.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const onlySfx = isSfxActive() && !isMusicActive();
+
+      if (onlySfx) {
+        // Возвращаем музыку + эффекты
+        setSfxState(true);
+        setMusicState(true);
+      } else {
+        // Оставляем только эффекты, музыку выключаем
+        setSfxState(true);
+        setMusicState(false);
+      }
+
+      if (typeof syncRainAudio === 'function') syncRainAudio();
+      if (typeof applyLanguageUI === 'function') applyLanguageUI();
+      if (typeof syncSettingsControlsUI === 'function') syncSettingsControlsUI();
+      if (typeof saveState === 'function') saveState();
+      syncSoundMenuUI();
+      if (typeof playButtonClick === 'function') playButtonClick();
+      closeMenu();
+    });
+  }
+
+  document.addEventListener('click', (e) => {
+    if (!popover.contains(e.target) && e.target !== btn && !btn.contains(e.target)) {
+      closeMenu();
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeMenu();
+  });
+
+  syncSoundMenuUI();
+}
+
 window.PumpkyFeatures = {
   getRainSoundVolume,
   setRainSoundVolume,
   syncRainSoundUI,
   initRainVolumeControl,
-  syncGoalChipGlow
+  syncGoalChipGlow,
+  initTopSoundMenu
 };
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', initTopSoundMenu);
+} else {
+  initTopSoundMenu();
+}

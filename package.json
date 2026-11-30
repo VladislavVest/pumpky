@@ -1,6 +1,6 @@
 {
   "name": "pumpky-tracker",
-  "version": "1.1.3",
+  "version": "1.1.9",
   "description": "Atmospheric pumpkin task tracker",
   "main": "main.js",
   "scripts": {
@@ -15,9 +15,10 @@
       "output": "dist"
     },
     "files": [
-      "index.html",
+     "index.html",
       "styles.css",
       "app.js",
+      "pumpky-features.js",
       "main.js",
       "preload.js",
       "Sourses/**/*"

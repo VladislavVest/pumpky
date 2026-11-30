@@ -1066,11 +1066,11 @@ body {
   font-size: 11px;
   font-weight: 700;
   white-space: nowrap;
-  color: #fff3c4;
-  background: linear-gradient(135deg, rgba(234, 88, 12, 0.36), rgba(251, 146, 60, 0.2));
-  border: 1px solid rgba(255, 159, 67, 0.55);
-  box-shadow: 0 0 12px rgba(249, 115, 22, 0.35), inset 0 0 8px rgba(255, 190, 92, 0.2);
-  animation: firePulse 2.8s ease-in-out infinite;
+  color: #e2e8f0;
+  background: rgba(15, 23, 42, 0.65);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  box-shadow: none;
+  animation: none;
 }
 
 @keyframes firePulse {
@@ -2488,4 +2488,26 @@ input[type="range"]::-moz-range-thumb {
 #fire-total-minutes.is-goal-done {
   border-color: rgba(74, 222, 128, 0.75);
   box-shadow: 0 0 16px rgba(74, 222, 128, 0.45);
+}
+
+@keyframes pumpkyGoalPulse {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(255, 159, 67, 0.45);
+  }
+  50% {
+    transform: scale(1.02);
+    box-shadow: 0 0 14px 3px rgba(255, 159, 67, 0.25);
+  }
+}
+
+.goal-pill.pulse,
+.goal-badge.pulse,
+[data-goal-active="true"] {
+  animation: pumpkyGoalPulse 2.2s ease-in-out infinite;
+}
+
+.sound-menu-wrap {
+  position: relative;
+  display: inline-flex;
 }
