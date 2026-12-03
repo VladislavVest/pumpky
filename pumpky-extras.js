@@ -17,7 +17,6 @@
     if (typeof playButtonClick === 'function') playButtonClick();
   }
 
-  // --- 1. ПРОГРЕСС-БАР В ПЛАШКЕ ЦЕЛИ (РОВНОЕ ДЫХАНИЕ БЕЗ ПРЫЖКОВ) ---
   function readGoalPair() {
     const chip = document.getElementById('fire-total-minutes');
     const text = chip ? (chip.textContent || '') : '';
@@ -37,7 +36,6 @@
     const chip = document.getElementById('fire-total-minutes');
     if (!chip) return;
 
-    // Убираем прыжки по transform и CSS-анимацию, чтобы позиция чипа была железобетонной
     chip.style.setProperty('transform', 'none', 'important');
     chip.style.setProperty('animation', 'none', 'important');
 
@@ -64,7 +62,9 @@
     const globalGoal = typeof goalMinutes === 'number' && goalMinutes > 0 ? goalMinutes : 0;
     const activeGoal = goal > 0 ? goal : globalGoal;
 
-    if (!activeGoal || activeGoal <= 0) {
+    const ratio = activeGoal > 0 ? Math.max(0, Math.min(1, done / activeGoal)) : 0;
+
+    if (!activeGoal || activeGoal <= 0 || ratio <= 0) {
       fill.style.width = '0%';
       chip.style.removeProperty('box-shadow');
       chip.style.removeProperty('border-color');
@@ -72,35 +72,39 @@
       return;
     }
 
-    const ratio = Math.max(0, Math.min(1, done / activeGoal));
     const pct = Math.round(ratio * 100);
-    fill.style.width = pct > 0 ? `${Math.max(8, pct)}%` : '0%';
+    fill.style.width = `${Math.max(8, pct)}%`;
 
-    // Плавное свечение силой тени (без scale/transform)
-    const wave = (Math.sin(Date.now() / 850) + 1) * 0.5; // 0..1
-    const spread = (10 + wave * 10).toFixed(1);
-    const alpha = (0.35 + wave * 0.35).toFixed(2);
-
-    if (ratio >= 0.7) {
-      chip.style.setProperty('border-color', 'rgba(255, 210, 95, 0.88)', 'important');
+    if (ratio >= 1) {
+      chip.style.setProperty('border-color', 'rgba(74, 222, 128, 0.95)', 'important');
       chip.style.setProperty(
         'background',
-        'linear-gradient(135deg, rgba(234, 88, 12, 0.52), rgba(251, 146, 60, 0.28))',
+        'linear-gradient(135deg, rgba(21, 128, 61, 0.85), rgba(34, 197, 94, 0.48))',
         'important'
       );
-      chip.style.setProperty('box-shadow', `0 0 ${spread}px rgba(255, 175, 50, ${alpha})`, 'important');
+      chip.style.setProperty('box-shadow', '0 0 22px rgba(74, 222, 128, 0.85)', 'important');
+    } else if (ratio >= 0.5) {
+      chip.style.setProperty('border-color', 'rgba(253, 224, 71, 0.9)', 'important');
+      chip.style.setProperty(
+        'background',
+        'linear-gradient(135deg, rgba(234, 88, 12, 0.82), rgba(245, 158, 11, 0.48))',
+        'important'
+      );
+      chip.style.setProperty('box-shadow', '0 0 18px rgba(251, 191, 36, 0.75)', 'important');
     } else {
-      chip.style.setProperty('border-color', 'rgba(255, 160, 55, 0.78)', 'important');
+      const glowAlpha = (0.18 + ratio * 0.45).toFixed(2);
+      chip.style.setProperty('border-color', 'rgba(251, 191, 60, 0.65)', 'important');
       chip.style.setProperty(
         'background',
-        'linear-gradient(135deg, rgba(234, 88, 12, 0.44), rgba(251, 146, 60, 0.22))',
+        'linear-gradient(135deg, rgba(180, 83, 9, 0.65), rgba(234, 88, 12, 0.35))',
         'important'
       );
-      chip.style.setProperty('box-shadow', `0 0 ${spread}px rgba(255, 135, 35, ${alpha})`, 'important');
+      chip.style.setProperty('box-shadow', `0 0 12px rgba(251, 146, 60, ${glowAlpha})`, 'important');
     }
   }
 
-  // --- 2. ГОРЯЧИЕ КЛАВИШИ (SPACE, F, T) ---
+  window.PumpkyExtras = { updateGoalBar };
+
   function isTypingOrModalOpen() {
     const active = document.activeElement;
     if (active) {
@@ -209,7 +213,6 @@
     }
   });
 
-  // --- 3. ИСТОРИЯ СЕССИЙ И СТАТИСТИКА ---
   function getTodayKey() {
     const d = new Date();
     const y = d.getFullYear();
@@ -233,6 +236,13 @@
     try {
       localStorage.setItem(HISTORY_KEY, JSON.stringify(list.slice(-120)));
     } catch (_) {}
+  }
+
+  function clearSessionHistory() {
+    try {
+      localStorage.removeItem(HISTORY_KEY);
+    } catch (_) {}
+    lastRecordedSessionSig = '';
   }
 
   function getActiveTrackTitle() {
@@ -299,11 +309,14 @@
     const modal = document.getElementById('stats-modal');
     if (!modal) return;
 
-    const doneEl = document.getElementById('done-count');
-    const totalEl = document.getElementById('total-count');
-    const doneCount = doneEl ? (parseInt(doneEl.textContent, 10) || 0) : 0;
-    const totalCount = totalEl ? (parseInt(totalEl.textContent, 10) || 0) : 0;
-    const { done: doneMins, goal: targetMins } = readGoalPair();
+    const pumpkinsArr = (typeof state !== 'undefined' && Array.isArray(state.pumpkins)) ? state.pumpkins : [];
+    const doneCount = pumpkinsArr.filter(p => p && p.popped).length;
+    const totalCount = pumpkinsArr.length;
+    const sessionSec = pumpkinsArr.reduce((acc, p) => acc + (Number(p && p.seconds) || 0), 0);
+    const sessionMins = Math.floor(sessionSec / 60);
+
+    const targetMins = (typeof goalMinutes === 'number' && goalMinutes > 0) ? goalMinutes : 0;
+    const goalWorkedMins = (typeof getGoalElapsedMinutes === 'function') ? getGoalElapsedMinutes() : sessionMins;
 
     const history = loadSessionHistory();
     const historyMins = history.reduce((acc, item) => acc + (Number(item && item.minutes) || 0), 0);
@@ -316,12 +329,34 @@
     const sAllMin = document.getElementById('stats-all-minutes');
 
     if (sDone) sDone.textContent = `${doneCount} / ${totalCount}`;
-    if (sTime) sTime.textContent = fmtHms(doneMins * 60);
+    if (sTime) sTime.textContent = fmtHms(sessionSec);
     if (sGoal) {
-      sGoal.textContent = targetMins > 0 ? `${doneMins} / ${targetMins} мин` : 'Не задана';
+      sGoal.textContent = targetMins > 0 ? `${goalWorkedMins} / ${targetMins} мин` : 'Не задана';
     }
     if (sAllDone) sAllDone.textContent = String(historyPopped + doneCount);
-    if (sAllMin) sAllMin.textContent = `${historyMins + doneMins} мин`;
+    if (sAllMin) sAllMin.textContent = `${historyMins + sessionMins} мин`;
+
+    let clearBtn = document.getElementById('btn-stats-clear-history');
+    if (!clearBtn) {
+      const closeBtn = document.getElementById('btn-stats-close');
+      const parent = (closeBtn && closeBtn.parentElement) || modal.querySelector('.dark-dialog-card') || modal;
+      clearBtn = document.createElement('button');
+      clearBtn.type = 'button';
+      clearBtn.id = 'btn-stats-clear-history';
+      clearBtn.className = 'secondary-btn';
+      clearBtn.textContent = '🗑 Сбросить историю';
+      clearBtn.style.marginRight = '8px';
+      clearBtn.addEventListener('click', () => {
+        clickSound();
+        clearSessionHistory();
+        openStatsModal();
+      });
+      if (closeBtn && closeBtn.parentElement === parent) {
+        parent.insertBefore(clearBtn, closeBtn);
+      } else {
+        parent.appendChild(clearBtn);
+      }
+    }
 
     modal.classList.remove('hidden');
   }
@@ -358,22 +393,18 @@
   }
 
   if (typeof btnRestartConfirm !== 'undefined' && btnRestartConfirm) {
-    btnRestartConfirm.addEventListener('click', () => recordCurrentSessionIfMeaningful(), true);
+    btnRestartConfirm.addEventListener('click', () => {
+      recordCurrentSessionIfMeaningful();
+      lastRecordedSessionSig = '';
+    }, true);
   }
 
   if (typeof btnSummaryNew !== 'undefined' && btnSummaryNew) {
-    btnSummaryNew.addEventListener('click', () => recordCurrentSessionIfMeaningful(), true);
-  }
-
-  if (typeof updateTopStatsMeta === 'function') {
-    const origUpdateTop = updateTopStatsMeta;
-    window.updateTopStatsMeta = function (...args) {
-      const res = origUpdateTop.apply(this, args);
-      updateGoalBar();
-      return res;
-    };
+    btnSummaryNew.addEventListener('click', () => {
+      recordCurrentSessionIfMeaningful();
+      lastRecordedSessionSig = '';
+    }, true);
   }
 
   document.addEventListener('DOMContentLoaded', updateGoalBar);
-  setInterval(updateGoalBar, 120);
 })();

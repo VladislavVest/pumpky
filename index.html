@@ -16,6 +16,7 @@
   </div>
 
   <!-- Лесной фон, луна, туман, светлячки, листья и хаотичные капли дождя -->
+  <div id="lightning-layer" class="lightning-layer"></div>
   <div id="scene-bg" class="scene-bg">
     <div class="moon"></div>
     <div class="mist"></div>
@@ -133,6 +134,22 @@
             <div class="music-controls">
               <input type="range" id="mist-power-slider" min="0" max="100" value="70" class="mini-slider" />
               <span id="mist-power-value" class="mini-value">70%</span>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <span id="setting-lightning-freq-label">Частота молний</span>
+            <div class="music-controls">
+              <input type="range" id="lightning-freq-slider" min="0" max="100" value="0" class="mini-slider" />
+              <span id="lightning-freq-value" class="mini-value">ВЫКЛ</span>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <span id="setting-thunder-vol-label">Громкость грома</span>
+            <div class="music-controls">
+              <input type="range" id="thunder-vol-slider" min="0" max="100" value="50" class="mini-slider" />
+              <span id="thunder-vol-value" class="mini-value">50%</span>
             </div>
           </div>
 
@@ -467,5 +484,6 @@
   <script src="app.js"></script>
   <script src="pumpky-features.js"></script>
   <script src="pumpky-extras.js"></script>
+  <script src="lightning-effect.js"></script>
 </body>
 </html>

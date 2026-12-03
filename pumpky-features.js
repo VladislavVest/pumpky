@@ -1,4 +1,4 @@
-// pumpky-features.js — новые функции для v1.1.3
+// pumpky-features.js — громкость дождя, подсветка цели и меню звука
 const RAIN_VOLUME_KEY = 'pumpky_rain_volume_v1';
 
 function clampRainVolume(val) {
@@ -44,7 +44,8 @@ function syncRainSoundUI() {
 function initRainVolumeControl() {
   const slider = document.getElementById('rain-volume-slider');
   syncRainSoundUI();
-  if (!slider) return;
+  if (!slider || slider.dataset.rainBound === '1') return;
+  slider.dataset.rainBound = '1';
 
   slider.addEventListener('input', () => {
     setRainSoundVolume(slider.value);
@@ -74,20 +75,6 @@ function syncAfterReturn() {
   if (typeof checkSessionGoalReached === 'function') checkSessionGoalReached();
   if (typeof updateTopStatsMeta === 'function') updateTopStatsMeta();
   syncGoalChipGlow();
-
-  const ws = document.getElementById('workspace');
-  if (ws && !ws.classList.contains('hidden') && typeof renderGarden === 'function') {
-    renderGarden();
-  }
-}
-
-if (typeof openWorkspace === 'function') {
-  const origOpenWorkspace = openWorkspace;
-  window.openWorkspace = function (...args) {
-    const res = origOpenWorkspace.apply(this, args);
-    syncAfterReturn();
-    return res;
-  };
 }
 
 document.addEventListener('visibilitychange', () => {
@@ -97,15 +84,12 @@ document.addEventListener('visibilitychange', () => {
 });
 
 function initTopSoundMenu() {
-  const oldBtn = document.getElementById('btn-top-sound');
+  const btn = document.getElementById('btn-top-sound');
   const popover = document.getElementById('sound-popover');
   const btnMuteAll = document.getElementById('btn-sound-mute-all');
   const btnOnlySfx = document.getElementById('btn-sound-only-sfx');
-  if (!oldBtn || !popover || oldBtn.dataset.soundMenuBound === '1') return;
-
-  const btn = oldBtn.cloneNode(true);
+  if (!btn || !popover || btn.dataset.soundMenuBound === '1') return;
   btn.dataset.soundMenuBound = '1';
-  oldBtn.parentNode.replaceChild(btn, oldBtn);
 
   const isSfxActive = () => (typeof sfxEnabled !== 'undefined' ? Boolean(sfxEnabled) : true);
   const isMusicActive = () => {
@@ -191,7 +175,6 @@ function initTopSoundMenu() {
       const allMuted = !isSfxActive() && !isMusicActive();
 
       if (allMuted) {
-        // Включаем всё обратно
         setSfxState(true);
         setMusicState(true);
         if (typeof forestChimeEnabled !== 'undefined') {
@@ -210,7 +193,6 @@ function initTopSoundMenu() {
           setRainSoundVolume(50);
         }
       } else {
-        // Выключаем все звуки
         if (typeof rainPower !== 'undefined' && rainPower > 0) {
           localStorage.setItem('pumpky_muted_prev_rain_v1', String(rainPower));
           rainPower = 0;
@@ -226,7 +208,7 @@ function initTopSoundMenu() {
       if (typeof syncSettingsControlsUI === 'function') syncSettingsControlsUI();
       if (typeof saveState === 'function') saveState();
       syncSoundMenuUI();
-      if (!allMuted === false && typeof playButtonClick === 'function') {
+      if (allMuted && typeof playButtonClick === 'function') {
         playButtonClick();
       }
       closeMenu();
@@ -239,11 +221,9 @@ function initTopSoundMenu() {
       const onlySfx = isSfxActive() && !isMusicActive();
 
       if (onlySfx) {
-        // Возвращаем музыку + эффекты
         setSfxState(true);
         setMusicState(true);
       } else {
-        // Оставляем только эффекты, музыку выключаем
         setSfxState(true);
         setMusicState(false);
       }
@@ -277,11 +257,16 @@ window.PumpkyFeatures = {
   syncRainSoundUI,
   initRainVolumeControl,
   syncGoalChipGlow,
+  syncAfterReturn,
   initTopSoundMenu
 };
 
 if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', initTopSoundMenu);
+  document.addEventListener('DOMContentLoaded', () => {
+    initTopSoundMenu();
+    syncGoalChipGlow();
+  });
 } else {
   initTopSoundMenu();
+  syncGoalChipGlow();
 }

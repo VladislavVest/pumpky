@@ -1,4 +1,4 @@
-const APP_VERSION = '1.1.9';
+const APP_VERSION = '1.2.7';
 
 const introOverlay = document.getElementById('intro-overlay');
 const introVideo = document.getElementById('intro-video');
@@ -18,6 +18,9 @@ const CUSTOM_BG_KEY = 'pumpky_custom_bg_v1';
 const CHIME_ENABLED_KEY = 'pumpky_forest_chime_v1';
 const CHIME_INTERVAL_KEY = 'pumpky_chime_interval_v1';
 const GOAL_MINS_KEY = 'pumpky_goal_minutes_v1';
+const GOAL_PAUSED_KEY = 'pumpky_goal_paused_v1';
+const GOAL_ELAPSED_KEY = 'pumpky_goal_elapsed_sec_v1';
+const GOAL_LAST_TICK_KEY = 'pumpky_goal_last_tick_v1';
 const HIDE_POPPED_KEY = 'pumpky_hide_popped_v1';
 
 // Список треков в Sourses/sound/ — можно легко пополнять новыми объектами
@@ -302,6 +305,10 @@ const I18N = {
     goalSub: 'Выбери цель в минутах (0 — без цели). Здесь же можно включить или выключить дозор ворона (crow.wav) и задать его интервал.',
     goalPatrolLabel: 'Дозор ворона (crow.wav)',
     goalPatrolIntervalLabel: 'Интервал дозора (мин, 1–60)',
+    goalPauseBtn: '⏸ Поставить цель на паузу',
+    goalResumeBtn: '▶ Возобновить цель',
+    goalPausedBadge: 'Пауза',
+    goalResetTimerBtn: '↺ Сбросить отсчёт цели',
     goalClear: 'Без цели',
     goalClose: 'Закрыть',
     controlsTitle: 'Управление и правила',
@@ -428,6 +435,10 @@ const I18N = {
     goalSub: 'Choose a minute goal (0 — no goal). Toggle the crow patrol (crow.wav) and set its interval right here too.',
     goalPatrolLabel: 'Crow patrol (crow.wav)',
     goalPatrolIntervalLabel: 'Patrol interval (min, 1–60)',
+    goalPauseBtn: '⏸ Pause goal',
+    goalResumeBtn: '▶ Resume goal',
+    goalPausedBadge: 'Paused',
+    goalResetTimerBtn: '↺ Reset goal timer',
     goalClear: 'No goal',
     goalClose: 'Close',
     controlsTitle: 'Controls & rules',
@@ -477,10 +488,10 @@ const I18N = {
       { name: '«🎃 Pumpkin ▾» menu', desc: 'Opens actions: «+ Pumpkin», «− Pumpkin», and «Hide / Show popped».' },
       { name: 'Goal & crow patrol (🔥)', desc: 'Click 🔥 to set a minute goal (30 / 60 / 90 / 120 or custom), plus toggle and set the interval of the crow patrol (crow.wav) on worked time. Reaching the goal plays OWL.wav with continue/finish options.' },
       { name: 'Focus mode & forest (H)', desc: '«🎯 Focus» dims idle cards while one runs. Press H or toggle Forest view in Settings to admire the scene.' },
-      { name: 'Hotkeys (Space, F, T)', desc: 'Space pauses the active pumpkin or starts a timer; F toggles Focus mode; T opens or closes the Timer modal; H toggles the clean forest view.'},
-      { name: 'Goal progress & stats (📊)', desc: 'The goal chip (🔥) shows a progress bar and glow as you approach your target. «📊 Stats» opens your local session log: minutes today, pumpkins popped over 7 days, top track, and top skin.'
+      { name: 'Hotkeys (Space, F, T)', desc: 'Space pauses the active pumpkin or starts a timer; F toggles Focus mode; T opens or closes the Timer modal; H toggles the clean forest view.' },
+      {
+        name: 'Goal progress & stats (📊)', desc: 'The goal chip (🔥) shows a progress bar and glow as you approach your target. «📊 Stats» opens your local session log: minutes today, pumpkins popped over 7 days, top track, and top skin.'
       }
-
     ]
   }
 };
@@ -582,9 +593,53 @@ let currentTrackId = getValidTrackId(localStorage.getItem(TRACK_KEY));
 let currentSkinId = getValidSkinId(localStorage.getItem(SKIN_KEY));
 let popPower = clampPopPower(localStorage.getItem(POP_POWER_KEY) || '1');
 let customBgDataUrl = localStorage.getItem(CUSTOM_BG_KEY) || '';
+
+function openBgDb() {
+  return new Promise((resolve, reject) => {
+    const req = indexedDB.open('pumpky_assets_db', 1);
+    req.onupgradeneeded = () => req.result.createObjectStore('kv');
+    req.onsuccess = () => resolve(req.result);
+    req.onerror = () => reject(req.error);
+  });
+}
+
+async function saveCustomBgToDb(dataUrl) {
+  const db = await openBgDb();
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction('kv', 'readwrite');
+    tx.objectStore('kv').put(dataUrl, CUSTOM_BG_KEY);
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error);
+  });
+}
+
+async function loadCustomBgFromDb() {
+  try {
+    const db = await openBgDb();
+    const val = await new Promise((resolve, reject) => {
+      const tx = db.transaction('kv', 'readonly');
+      const req = tx.objectStore('kv').get(CUSTOM_BG_KEY);
+      req.onsuccess = () => resolve(req.result || '');
+      req.onerror = () => reject(req.error);
+    });
+    if (val) {
+      customBgDataUrl = val;
+      applyCustomBackground();
+    }
+  } catch (_) {}
+}
+
+loadCustomBgFromDb();
 let forestChimeEnabled = localStorage.getItem(CHIME_ENABLED_KEY) !== 'false';
 let chimeIntervalMin = clampChimeInterval(localStorage.getItem(CHIME_INTERVAL_KEY) || '10');
 let goalMinutes = clampGoalMinutes(localStorage.getItem(GOAL_MINS_KEY) || '0');
+let goalPaused = localStorage.getItem(GOAL_PAUSED_KEY) === 'true';
+let goalElapsedSec = Math.max(0, parseInt(localStorage.getItem(GOAL_ELAPSED_KEY) || '0', 10) || 0);
+let goalLastTickMs = Number(localStorage.getItem(GOAL_LAST_TICK_KEY) || '0') || 0;
+
+goalLastTickMs = Date.now();
+localStorage.setItem(GOAL_ELAPSED_KEY, String(goalElapsedSec));
+localStorage.setItem(GOAL_LAST_TICK_KEY, String(goalLastTickMs));
 let hidePoppedPumpkins = localStorage.getItem(HIDE_POPPED_KEY) === 'true';
 let saveFlashTimer = null;
 let updateCheckStatusText = '';
@@ -600,7 +655,7 @@ const hoverHintEl = document.createElement('div');
 hoverHintEl.className = 'task-hover-hint';
 document.body.appendChild(hoverHintEl);
 
-// --- Тихая подсказка при дозоре ворона (чтобы было ясно, откуда звук) ---
+// --- Тихая подсказка при дозоре ворона ---
 const crowNoticeEl = document.createElement('div');
 crowNoticeEl.className = 'task-hover-hint';
 crowNoticeEl.style.position = 'fixed';
@@ -663,7 +718,9 @@ function ensureAudioContext() {
 }
 
 function syncRainAudio() {
-  const rainVolPct = window.PumpkyFeatures ? window.PumpkyFeatures.getRainSoundVolume() : 50;
+  const rainVolPct = window.PumpkyFeatures && typeof window.PumpkyFeatures.getRainSoundVolume === 'function'
+    ? window.PumpkyFeatures.getRainSoundVolume()
+    : 50;
   const shouldPlay = rainPower > 0 && rainVolPct > 0;
   if (!shouldPlay) {
     if (rainGainNode && clickAudioCtx) {
@@ -742,15 +799,12 @@ function playButtonClick() {
   } catch (_) { }
 }
 
-// Звук вырастания новой тыквы
 const growUpSound = new Audio('Sourses/sound/gr-up.wav');
 growUpSound.volume = 0.65;
 
-// Звук завершения таймера (рядом с фоновыми треками)
 const alarmSound = new Audio('Sourses/sound/alarm.mp3');
 alarmSound.volume = 0.85;
 
-// Звук совы при достижении цели по минутам
 const owlGoalSound = new Audio('Sourses/sound/OWL.wav');
 owlGoalSound.volume = 0.72;
 
@@ -765,19 +819,70 @@ function playOwlGoalSound() {
   } catch (_) { }
 }
 
-function checkSessionGoalReached() {
-  if (goalMinutes <= 0) return;
-  if (goalNotifiedForTarget === goalMinutes) return;
+function syncGoalElapsedSec(now = Date.now()) {
+  if (goalMinutes <= 0) {
+    goalLastTickMs = now;
+    return goalElapsedSec;
+  }
+  if (!goalPaused) {
+    if (goalLastTickMs > 0) {
+      const deltaSec = Math.max(0, Math.floor((now - goalLastTickMs) / 1000));
+      if (deltaSec > 0) {
+        goalElapsedSec += deltaSec;
+        goalLastTickMs += deltaSec * 1000;
+      }
+    } else {
+      goalLastTickMs = now;
+    }
+  } else {
+    goalLastTickMs = now;
+  }
+  try {
+    localStorage.setItem(GOAL_ELAPSED_KEY, String(goalElapsedSec));
+    localStorage.setItem(GOAL_LAST_TICK_KEY, String(goalLastTickMs));
+  } catch (_) {}
+  return goalElapsedSec;
+}
 
-  const workedMins = getTotalWorkedMinutes();
+function getGoalElapsedMinutes() {
+  syncGoalElapsedSec();
+  return Math.floor(goalElapsedSec / 60);
+}
+
+function toggleGoalPaused() {
+  syncGoalElapsedSec();
+  goalPaused = !goalPaused;
+  goalLastTickMs = Date.now();
+  localStorage.setItem(GOAL_PAUSED_KEY, String(goalPaused));
+  localStorage.setItem(GOAL_LAST_TICK_KEY, String(goalLastTickMs));
+  syncGoalModalPatrolUI();
+  updateTopStatsMeta();
+}
+
+function resetGoalProgressTimer() {
+  goalElapsedSec = 0;
+  goalLastTickMs = Date.now();
+  goalPaused = false;
+  goalNotifiedForTarget = 0;
+  lastChimeMilestoneSec = 0;
+  localStorage.setItem(GOAL_ELAPSED_KEY, '0');
+  localStorage.setItem(GOAL_LAST_TICK_KEY, String(goalLastTickMs));
+  localStorage.setItem(GOAL_PAUSED_KEY, 'false');
+  syncGoalModalPatrolUI();
+  updateTopStatsMeta();
+}
+
+function checkSessionGoalReached() {
+  if (goalMinutes <= 0 || goalPaused) return;
+
+  const workedMins = getGoalElapsedMinutes();
   if (workedMins >= goalMinutes) {
-    goalNotifiedForTarget = goalMinutes;
     playOwlGoalSound();
     openGoalReachedModal();
+    resetGoalProgressTimer();
   }
 }
 
-// Звук ворона по наработанному времени (приглушённый, чтобы звучал мягко)
 const crowChimeSound = new Audio('Sourses/sound/crow.wav');
 crowChimeSound.volume = 0.22;
 
@@ -800,19 +905,29 @@ function playCrowChimeSound() {
   } catch (_) { }
 }
 
+function getPatrolTrackedSec() {
+  if (goalMinutes > 0) {
+    syncGoalElapsedSec();
+    return goalElapsedSec;
+  }
+  return state.pumpkins.reduce((sum, p) => sum + (Number(p.seconds) || 0), 0);
+}
+
 function syncChimeMilestoneToWorkedSec(totalSec) {
   const intervalSec = chimeIntervalMin * 60;
   if (intervalSec <= 0) return;
-  lastChimeMilestoneSec = Math.floor(Math.max(0, totalSec) / intervalSec) * intervalSec;
+  const baseSec = typeof totalSec === 'number' ? totalSec : getPatrolTrackedSec();
+  lastChimeMilestoneSec = Math.floor(Math.max(0, baseSec) / intervalSec) * intervalSec;
 }
 
 function checkForestChimeByWorkedTime() {
   if (!forestChimeEnabled || !sfxEnabled) return;
+  if (goalMinutes > 0 && goalPaused) return;
   const intervalSec = chimeIntervalMin * 60;
   if (intervalSec <= 0) return;
 
-  const totalSec = state.pumpkins.reduce((sum, p) => sum + (Number(p.seconds) || 0), 0);
-  const currentMilestone = Math.floor(totalSec / intervalSec) * intervalSec;
+  const trackedSec = getPatrolTrackedSec();
+  const currentMilestone = Math.floor(trackedSec / intervalSec) * intervalSec;
 
   if (currentMilestone > lastChimeMilestoneSec && currentMilestone > 0) {
     lastChimeMilestoneSec = currentMilestone;
@@ -823,6 +938,7 @@ function checkForestChimeByWorkedTime() {
 
 let lastGrownPumpkinId = null;
 let lastPoppedPumpkinId = null;
+const pendingHidePoppedTimers = new Map();
 let editingTaskId = null;
 let cardsHiddenForBg = false;
 let focusModeEnabled = false;
@@ -836,9 +952,7 @@ function playGrowUpSound() {
     if (playPromise && typeof playPromise.catch === 'function') {
       playPromise.catch(() => { });
     }
-  } catch (err) {
-    // игнорируем ошибку воспроизведения
-  }
+  } catch (_) { }
 }
 
 // --- Звуковой движок ---
@@ -983,7 +1097,7 @@ class SoundEngine {
 
 const sound = new SoundEngine();
 
-// --- Хаотичные капли дождя: прилипают к стеклу и срываются вниз ---
+// --- Капли дождя ---
 const rainDropsLayerEl = document.getElementById('rain-drops-layer');
 const rainDropsPool = [];
 let rainRafId = null;
@@ -1088,7 +1202,6 @@ function stepRainDrops(now) {
 
     if (!d.sliding) {
       d.stickRemaining -= dt;
-      // Лёгкое микро-дрожание прилипшей капли перед срывом
       const jitterX = Math.sin(now * 0.012 + d.wobblePhase) * 0.45;
       d.el.style.transform = `translate3d(${(d.x + jitterX).toFixed(1)}px, ${d.y.toFixed(1)}px, 0)`;
 
@@ -1107,7 +1220,6 @@ function stepRainDrops(now) {
       d.x += d.vx * dt;
       d.y += d.vy * dt;
 
-      // Иногда капля может снова прицепиться на короткий миг на среднем участке
       if (d.y > vh * 0.25 && d.y < vh * 0.68 && Math.random() < 0.0035 * (1 - intensity * 0.5)) {
         d.sliding = false;
         d.vy = 0;
@@ -1191,7 +1303,7 @@ function renderRainDrops() {
   }
 }
 
-// --- Генерация светлячков (0..10): плавный полёт, ускорение по клику и звук ---
+// --- Светлячки ---
 const firefliesLayerEl = document.getElementById('fireflies-layer');
 const fireflyRuntimeList = [];
 let fireflyLoopRafId = null;
@@ -1199,55 +1311,17 @@ let fireflyLastFrameTime = 0;
 let fireflyChimeAudio = null;
 
 const FIREFLY_BURST_THEMES = [
-  {
-    bg: '#fffbeb',
-    g1: 'rgba(255, 245, 190, 1)',
-    g2: 'rgba(255, 196, 82, 0.9)'
-  },
-  {
-    bg: '#e0faff',
-    g1: 'rgba(165, 243, 252, 1)',
-    g2: 'rgba(56, 189, 248, 0.88)'
-  },
-  {
-    bg: '#ffedd5',
-    g1: 'rgba(255, 190, 118, 1)',
-    g2: 'rgba(249, 115, 22, 0.9)'
-  },
-  {
-    bg: '#fef9c3',
-    g1: 'rgba(254, 240, 138, 1)',
-    g2: 'rgba(250, 204, 21, 0.85)'
-  }
+  { bg: '#fffbeb', g1: 'rgba(255, 245, 190, 1)', g2: 'rgba(255, 196, 82, 0.9)' },
+  { bg: '#e0faff', g1: 'rgba(165, 243, 252, 1)', g2: 'rgba(56, 189, 248, 0.88)' },
+  { bg: '#ffedd5', g1: 'rgba(255, 190, 118, 1)', g2: 'rgba(249, 115, 22, 0.9)' },
+  { bg: '#fef9c3', g1: 'rgba(254, 240, 138, 1)', g2: 'rgba(250, 204, 21, 0.85)' }
 ];
 
 const FIREFLY_PATHS = [
-  [
-    [90, 540],
-    [340, 190],
-    [880, 150],
-    [990, 550],
-    [470, 620]
-  ],
-  [
-    [930, 180],
-    [610, 490],
-    [180, 320],
-    [440, 120],
-    [790, 590]
-  ],
-  [
-    [220, 145],
-    [750, 240],
-    [1010, 440],
-    [300, 570]
-  ],
-  [
-    [680, 595],
-    [165, 420],
-    [530, 170],
-    [940, 330]
-  ]
+  [[90, 540], [340, 190], [880, 150], [990, 550], [470, 620]],
+  [[930, 180], [610, 490], [180, 320], [440, 120], [790, 590]],
+  [[220, 145], [750, 240], [1010, 440], [300, 570]],
+  [[680, 595], [165, 420], [530, 170], [940, 330]]
 ];
 
 function evalSmoothClosedPath(points, t) {
@@ -1461,7 +1535,7 @@ let tickerInterval = null;
 let lastTickerNow = 0;
 let showingSavedFlash = false;
 
-// --- Состояние таймера обратного отсчёта (часы + минуты) ---
+// --- Таймер обратного отсчёта ---
 let alarmRemainingSec = 0;
 let alarmRunning = false;
 let alarmInterval = null;
@@ -1810,6 +1884,21 @@ function closeAlarmModal() {
   alarmModal.classList.add('hidden');
 }
 
+function syncGoalPresetChipsUI(activeMins) {
+  const targetMins = typeof activeMins === 'number'
+    ? activeMins
+    : (goalCustomInput && goalCustomInput.value !== ''
+        ? clampGoalMinutes(goalCustomInput.value)
+        : goalMinutes);
+
+  document.querySelectorAll('.goal-preset-chip').forEach(chip => {
+    const chipMins = parseInt(chip.dataset.goalMins || '0', 10) || 0;
+    const isSelected = targetMins > 0 && chipMins === targetMins;
+    chip.classList.toggle('is-active', isSelected);
+    chip.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+  });
+}
+
 function syncGoalModalPatrolUI() {
   if (btnGoalPatrolToggle) {
     btnGoalPatrolToggle.textContent = forestChimeEnabled ? t('sfxOn') : t('sfxOff');
@@ -1820,15 +1909,28 @@ function syncGoalModalPatrolUI() {
   }
   if (btnGoalPatrolMinus) btnGoalPatrolMinus.disabled = chimeIntervalMin <= 1;
   if (btnGoalPatrolPlus) btnGoalPatrolPlus.disabled = chimeIntervalMin >= 60;
+
+  if (btnGoalPauseToggle) {
+    btnGoalPauseToggle.textContent = goalPaused ? t('goalResumeBtn') : t('goalPauseBtn');
+    btnGoalPauseToggle.classList.toggle('is-paused', goalPaused);
+  }
+  if (btnGoalResetTimer) {
+    btnGoalResetTimer.textContent = t('goalResetTimerBtn');
+  }
+  if (goalStatusLineEl) {
+    const elapsedFormatted = formatHMS(goalElapsedSec);
+    const pauseTag = goalPaused ? ` · ${t('goalPausedBadge')}` : '';
+    goalStatusLineEl.textContent = `⏱ ${elapsedFormatted}${pauseTag}`;
+    goalStatusLineEl.classList.toggle('is-paused', goalPaused);
+  }
+  syncGoalPresetChipsUI();
 }
 
 function applyPatrolEnabled(enabled) {
   forestChimeEnabled = Boolean(enabled);
   localStorage.setItem(CHIME_ENABLED_KEY, String(forestChimeEnabled));
   if (forestChimeEnabled) {
-    syncChimeMilestoneToWorkedSec(
-      state.pumpkins.reduce((sum, p) => sum + (Number(p.seconds) || 0), 0)
-    );
+    syncChimeMilestoneToWorkedSec();
   }
   syncGoalModalPatrolUI();
   syncSettingsControlsUI();
@@ -1837,15 +1939,68 @@ function applyPatrolEnabled(enabled) {
 function applyPatrolInterval(mins) {
   chimeIntervalMin = clampChimeInterval(mins);
   localStorage.setItem(CHIME_INTERVAL_KEY, String(chimeIntervalMin));
-  syncChimeMilestoneToWorkedSec(
-    state.pumpkins.reduce((sum, p) => sum + (Number(p.seconds) || 0), 0)
-  );
+  syncChimeMilestoneToWorkedSec();
   syncGoalModalPatrolUI();
   syncSettingsControlsUI();
 }
 
+let btnGoalPauseToggle = document.getElementById('btn-goal-pause-toggle');
+let btnGoalResetTimer = document.getElementById('btn-goal-reset-timer');
+let goalStatusLineEl = document.getElementById('goal-status-line');
+
+function ensureGoalPauseControls() {
+  if (!goalModal) return;
+  const card = goalModal.querySelector('.dark-dialog-card') || goalModal;
+  if (!goalStatusLineEl) {
+    goalStatusLineEl = document.createElement('div');
+    goalStatusLineEl.id = 'goal-status-line';
+    goalStatusLineEl.className = 'goal-status-line';
+    const anchor = goalCustomInput ? goalCustomInput.parentElement : (btnGoalSave && btnGoalSave.parentElement);
+    if (anchor && anchor.parentElement) {
+      anchor.parentElement.insertBefore(goalStatusLineEl, anchor);
+    } else {
+      card.appendChild(goalStatusLineEl);
+    }
+  }
+  if (!btnGoalPauseToggle || !btnGoalResetTimer) {
+    let row = document.getElementById('goal-pause-controls-row');
+    if (!row) {
+      row = document.createElement('div');
+      row.id = 'goal-pause-controls-row';
+      row.className = 'goal-pause-controls-row';
+      const actionsAnchor = (btnGoalSave && btnGoalSave.parentElement) || card;
+      actionsAnchor.parentElement.insertBefore(row, actionsAnchor);
+    }
+    if (!btnGoalPauseToggle) {
+      btnGoalPauseToggle = document.createElement('button');
+      btnGoalPauseToggle.type = 'button';
+      btnGoalPauseToggle.id = 'btn-goal-pause-toggle';
+      btnGoalPauseToggle.className = 'secondary-btn goal-pause-btn';
+      btnGoalPauseToggle.addEventListener('click', () => {
+        playButtonClick();
+        toggleGoalPaused();
+      });
+      row.appendChild(btnGoalPauseToggle);
+    }
+    if (!btnGoalResetTimer) {
+      btnGoalResetTimer = document.createElement('button');
+      btnGoalResetTimer.type = 'button';
+      btnGoalResetTimer.id = 'btn-goal-reset-timer';
+      btnGoalResetTimer.className = 'secondary-btn goal-reset-timer-btn';
+      btnGoalResetTimer.addEventListener('click', () => {
+        playButtonClick();
+        resetGoalProgressTimer();
+      });
+      row.appendChild(btnGoalResetTimer);
+    }
+  }
+  syncGoalModalPatrolUI();
+}
+
 function openGoalModal() {
   if (!goalModal) return;
+  syncGoalElapsedSec();
+  ensureGoalPauseControls();
   if (goalCustomInput) {
     goalCustomInput.value = String(goalMinutes > 0 ? goalMinutes : 60);
   }
@@ -1891,12 +2046,26 @@ function closePumpkinPopover() {
 }
 
 function setSessionGoalMinutes(mins) {
+  const prevGoal = goalMinutes;
   goalMinutes = clampGoalMinutes(mins);
   goalNotifiedForTarget = 0;
+  if (goalMinutes > 0 && prevGoal === 0) {
+    goalElapsedSec = 0;
+    goalPaused = false;
+    lastChimeMilestoneSec = 0;
+  } else {
+    syncChimeMilestoneToWorkedSec();
+  }
+  goalLastTickMs = Date.now();
   localStorage.setItem(GOAL_MINS_KEY, String(goalMinutes));
+  localStorage.setItem(GOAL_PAUSED_KEY, String(goalPaused));
+  localStorage.setItem(GOAL_ELAPSED_KEY, String(goalElapsedSec));
+  localStorage.setItem(GOAL_LAST_TICK_KEY, String(goalLastTickMs));
   if (goalCustomInput) {
     goalCustomInput.value = String(goalMinutes);
   }
+  syncGoalPresetChipsUI(goalMinutes);
+  syncGoalModalPatrolUI();
   updateTopStatsMeta();
 }
 
@@ -1948,6 +2117,9 @@ function resetAllSettingsToDefault() {
   forestChimeEnabled = true;
   chimeIntervalMin = 10;
   goalMinutes = 0;
+  goalPaused = false;
+  goalElapsedSec = 0;
+  goalLastTickMs = Date.now();
   goalNotifiedForTarget = 0;
   hidePoppedPumpkins = false;
   focusModeEnabled = false;
@@ -1964,15 +2136,17 @@ function resetAllSettingsToDefault() {
   localStorage.removeItem(SKIN_KEY);
   localStorage.removeItem(POP_POWER_KEY);
   localStorage.removeItem(CUSTOM_BG_KEY);
+  saveCustomBgToDb('').catch(() => {});
   localStorage.removeItem(CHIME_ENABLED_KEY);
   localStorage.removeItem(CHIME_INTERVAL_KEY);
   localStorage.removeItem(GOAL_MINS_KEY);
+  localStorage.removeItem(GOAL_PAUSED_KEY);
+  localStorage.removeItem(GOAL_ELAPSED_KEY);
+  localStorage.removeItem(GOAL_LAST_TICK_KEY);
   localStorage.removeItem(HIDE_POPPED_KEY);
   localStorage.removeItem('pumpky_music_volume');
 
-  syncChimeMilestoneToWorkedSec(
-    state.pumpkins.reduce((sum, p) => sum + (Number(p.seconds) || 0), 0)
-  );
+  syncChimeMilestoneToWorkedSec();
 
   sound.musicEnabled = true;
   sound.setMusicVolume(0.35);
@@ -2067,8 +2241,9 @@ function setMenuTab(tabName) {
 }
 
 function formatDuration(sec) {
-  const mins = Math.floor(sec / 60).toString().padStart(2, '0');
-  const secs = (sec % 60).toString().padStart(2, '0');
+  const safe = Math.max(0, Math.floor(Number(sec) || 0));
+  const mins = Math.floor(safe / 60).toString().padStart(2, '0');
+  const secs = (safe % 60).toString().padStart(2, '0');
   return `${mins}:${secs}`;
 }
 
@@ -2093,13 +2268,24 @@ function updateTopStatsMeta() {
     appStartTimeEl.textContent = `${t('startPrefix')} ${appLaunchTimeStr}`;
   }
   if (fireTotalMinutesEl) {
-    const workedMins = getTotalWorkedMinutes();
+    const workedMins = getGoalElapsedMinutes();
+    fireTotalMinutesEl.classList.remove('is-goal-active', 'is-goal-half', 'is-goal-done', 'goal-reached', 'is-goal-paused');
     if (goalMinutes > 0) {
-      fireTotalMinutesEl.textContent = `🔥 ${workedMins} / ${goalMinutes} ${t('minutesUnit')}`;
-      fireTotalMinutesEl.classList.toggle('goal-reached', workedMins >= goalMinutes);
+      const pauseSuffix = goalPaused ? ` (${t('goalPausedBadge')})` : '';
+      fireTotalMinutesEl.textContent = `🔥 ${workedMins} / ${goalMinutes} ${t('minutesUnit')}${pauseSuffix}`;
+      if (goalPaused) {
+        fireTotalMinutesEl.classList.add('is-goal-paused');
+      }
+      if (workedMins >= goalMinutes) {
+        fireTotalMinutesEl.classList.add('is-goal-done', 'goal-reached');
+      } else if (workedMins > 0) {
+        fireTotalMinutesEl.classList.add('is-goal-active');
+        if (workedMins >= goalMinutes * 0.5) {
+          fireTotalMinutesEl.classList.add('is-goal-half');
+        }
+      }
     } else {
       fireTotalMinutesEl.textContent = `🔥 ${workedMins} ${t('minutesUnit')}`;
-      fireTotalMinutesEl.classList.remove('goal-reached');
     }
   }
   if (saveStatusEl) {
@@ -2117,7 +2303,12 @@ function updateTopStatsMeta() {
     btnFocusMode.classList.toggle('is-active', focusModeEnabled);
     btnFocusMode.textContent = t('focusBtn');
   }
-  if (window.PumpkyFeatures) window.PumpkyFeatures.syncGoalChipGlow();
+  if (window.PumpkyFeatures && typeof window.PumpkyFeatures.syncGoalChipGlow === 'function') {
+    window.PumpkyFeatures.syncGoalChipGlow();
+  }
+  if (window.PumpkyExtras && typeof window.PumpkyExtras.updateGoalBar === 'function') {
+    window.PumpkyExtras.updateGoalBar();
+  }
 }
 
 function syncSettingsControlsUI() {
@@ -2285,6 +2476,9 @@ function applyLanguageUI() {
 
   updateTopStatsMeta();
   syncSettingsControlsUI();
+  if (window.PumpkyFeatures && typeof window.PumpkyFeatures.syncRainSoundUI === 'function') {
+    window.PumpkyFeatures.syncRainSoundUI();
+  }
   if (workspace && !workspace.classList.contains('hidden')) {
     renderGarden();
   }
@@ -2311,7 +2505,9 @@ function saveState(showFlash = false) {
     pumpkins: state.pumpkins.map(p => ({ ...p, running: false, lastTickAt: null })),
     popHistory: state.popHistory
   };
-  localStorage.setItem(STORAGE_KEY, JSON.stringify(toSave));
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(toSave));
+  } catch (_) { }
 
   if (showFlash) {
     showingSavedFlash = true;
@@ -2383,11 +2579,16 @@ function spawnPumpkinSplatOnElement(hostEl, skin) {
     burst.appendChild(piece);
   }
 
+  const maxPieceDurSec = baseDur + 0.3;
+  const cleanupDelayMs = Math.max(3600, Math.ceil(maxPieceDurSec * 1000) + 200);
+
   hostEl.appendChild(burst);
 
   setTimeout(() => {
     burst.remove();
-  }, 3600);
+  }, cleanupDelayMs);
+
+  return Math.ceil(maxPieceDurSec * 1000);
 }
 
 function createPumpkinSVG(hueShift, popped) {
@@ -2443,6 +2644,7 @@ function deletePumpkinById(id) {
 }
 
 function renderGarden() {
+  if (!gardenGrid) return;
   gardenGrid.innerHTML = '';
   const activeSkin = getSkinById(currentSkinId);
   const anyRunning = state.pumpkins.some(item => item.running);
@@ -2450,11 +2652,15 @@ function renderGarden() {
   let done = 0;
   state.pumpkins.forEach((p, index) => {
     if (p.popped) done++;
-    if (hidePoppedPumpkins && p.popped && !(window.__tempAllowPoppedIds && window.__tempAllowPoppedIds.has(p.id))) return;
+    const isHidingPopped = hidePoppedPumpkins && p.popped && pendingHidePoppedTimers.has(p.id);
+    if (hidePoppedPumpkins && p.popped && !isHidingPopped) return;
+
     const card = document.createElement('div');
     card.className = 'pumpkin-card';
+    card.setAttribute('data-pumpkin-id', String(p.id));
     if (p.running) card.classList.add('running');
     if (p.popped) card.classList.add('popped');
+    if (isHidingPopped) card.classList.add('is-hiding-popped');
     if (focusModeEnabled && anyRunning && !p.running) {
       card.classList.add('is-dimmed');
     }
@@ -2528,7 +2734,19 @@ function renderGarden() {
     visual.innerHTML = createPumpkinSVG(p.hueShift, p.popped);
 
     if (p.id === lastPoppedPumpkinId) {
-      spawnPumpkinSplatOnElement(visual, activeSkin);
+      const splatMs = spawnPumpkinSplatOnElement(visual, activeSkin) || 2400;
+      if (hidePoppedPumpkins && p.popped && pendingHidePoppedTimers.has(p.id)) {
+        const existing = pendingHidePoppedTimers.get(p.id);
+        clearTimeout(existing.timerId);
+        const waitMs = Math.max(200, splatMs - (Date.now() - existing.startedAt));
+        const timerId = setTimeout(() => {
+          pendingHidePoppedTimers.delete(p.id);
+          if (hidePoppedPumpkins && p.popped) {
+            renderGarden();
+          }
+        }, waitMs);
+        pendingHidePoppedTimers.set(p.id, { timerId, startedAt: existing.startedAt });
+      }
     }
 
     visual.addEventListener('click', () => {
@@ -2621,8 +2839,8 @@ function renderGarden() {
     gardenGrid.appendChild(card);
   });
 
-  doneCountEl.textContent = done;
-  totalCountEl.textContent = state.pumpkins.length;
+  if (doneCountEl) doneCountEl.textContent = String(done);
+  if (totalCountEl) totalCountEl.textContent = String(state.pumpkins.length);
   if (btnAddPumpkin) {
     btnAddPumpkin.disabled = state.pumpkins.length >= 36;
   }
@@ -2635,12 +2853,28 @@ function renderGarden() {
   lastPoppedPumpkinId = null;
 }
 
+function updateRunningTimerPillsOnly() {
+  if (!gardenGrid) return;
+  const glowPeak = Math.sin((Date.now() / 2400) * Math.PI) > 0;
+  for (const p of state.pumpkins) {
+    if (!p || p.popped) continue;
+    const card = gardenGrid.querySelector(`.pumpkin-card[data-pumpkin-id="${p.id}"]`);
+    if (!card) continue;
+    card.classList.toggle('running', Boolean(p.running));
+    card.classList.toggle('glow-peak', Boolean(p.running && glowPeak));
+    const pill = card.querySelector('.timer-pill');
+    if (pill) {
+      pill.textContent = p.running ? `⏸ ${formatDuration(p.seconds)}` : `▶ ${formatDuration(p.seconds)}`;
+    }
+  }
+}
+
 function createSession(count) {
   const safeCount = clampCount(count);
   state.pumpkins = Array.from({ length: safeCount }, (_, i) => makeFreshPumpkin(i + 1));
   state.popHistory = [];
   lastChimeMilestoneSec = 0;
-  goalNotifiedForTarget = 0;
+  resetGoalProgressTimer();
   summaryShownForSession = false;
   editingTaskId = null;
   saveState();
@@ -2740,7 +2974,29 @@ function togglePopPumpkin(id) {
     state.popHistory.push(id);
     lastPoppedPumpkinId = id;
     sound.playPopSound();
+
+    if (hidePoppedPumpkins) {
+      const prevTimer = pendingHidePoppedTimers.get(id);
+      if (prevTimer) clearTimeout(prevTimer.timerId);
+      const activeSkin = getSkinById(currentSkinId);
+      const baseDurSec = (activeSkin && activeSkin.splatDuration ? activeSkin.splatDuration : 2.2) + (popPower - 1) * 0.08 + 0.3;
+      const waitMs = Math.ceil(baseDurSec * 1000);
+      const startedAt = Date.now();
+      const timerId = setTimeout(() => {
+        pendingHidePoppedTimers.delete(id);
+        const currentTarget = state.pumpkins.find(item => item.id === id);
+        if (hidePoppedPumpkins && currentTarget && currentTarget.popped) {
+          renderGarden();
+        }
+      }, waitMs);
+      pendingHidePoppedTimers.set(id, { timerId, startedAt });
+    }
   } else {
+    const prevTimer = pendingHidePoppedTimers.get(id);
+    if (prevTimer) {
+      clearTimeout(prevTimer.timerId);
+      pendingHidePoppedTimers.delete(id);
+    }
     target.popped = false;
     target.running = false;
     target.lastTickAt = null;
@@ -2777,12 +3033,39 @@ function startGlobalTicker() {
 
   tickerInterval = setInterval(() => {
     const now = Date.now();
-    lastTickerNow = now;
+    const diffSec = Math.max(0, Math.min(5, Math.floor((now - lastTickerNow) / 1000)));
+    let changed = false;
 
-    const glowPeak = Math.sin((now / 2400) * Math.PI) > 0;
-    gardenGrid.querySelectorAll('.pumpkin-card.running').forEach(card => {
-      card.classList.toggle('glow-peak', glowPeak);
-    });
+    if (diffSec > 0) {
+      lastTickerNow = now;
+      for (const p of state.pumpkins) {
+        if (p && p.running && !p.popped) {
+          p.seconds = (Number(p.seconds) || 0) + diffSec;
+          p.lastTickAt = now;
+          changed = true;
+        }
+      }
+    }
+
+    const prevGoalMins = Math.floor(goalElapsedSec / 60);
+    syncGoalElapsedSec(now);
+    const currGoalMins = Math.floor(goalElapsedSec / 60);
+    const goalMinuteChanged = goalMinutes > 0 && !goalPaused && currGoalMins !== prevGoalMins;
+
+    if (changed || goalMinuteChanged) {
+      checkForestChimeByWorkedTime();
+      if (goalMinutes > 0 && !goalPaused) {
+        checkSessionGoalReached();
+      }
+      updateTopStatsMeta();
+      if (changed && state.pumpkins.some(p => p.running && p.seconds % 10 === 0)) {
+        saveState();
+      }
+    }
+
+    if (workspace && !workspace.classList.contains('hidden')) {
+      updateRunningTimerPillsOnly();
+    }
   }, 500);
 }
 
@@ -2823,6 +3106,10 @@ if (btnFilterPopped) {
     playButtonClick();
     hidePoppedPumpkins = !hidePoppedPumpkins;
     localStorage.setItem(HIDE_POPPED_KEY, String(hidePoppedPumpkins));
+    if (!hidePoppedPumpkins) {
+      pendingHidePoppedTimers.forEach((entry) => clearTimeout(entry.timerId));
+      pendingHidePoppedTimers.clear();
+    }
     closePumpkinPopover();
     updateTopStatsMeta();
     renderGarden();
@@ -2869,9 +3156,20 @@ document.querySelectorAll('.goal-preset-chip').forEach(chip => {
   chip.addEventListener('click', () => {
     playButtonClick();
     const mins = parseInt(chip.dataset.goalMins || '0', 10) || 0;
+    if (goalCustomInput) {
+      goalCustomInput.value = String(mins);
+    }
+    syncGoalPresetChipsUI(mins);
     setSessionGoalMinutes(mins);
   });
 });
+
+if (goalCustomInput) {
+  goalCustomInput.addEventListener('input', () => {
+    const raw = parseInt(goalCustomInput.value, 10);
+    syncGoalPresetChipsUI(Number.isNaN(raw) ? 0 : raw);
+  });
+}
 
 if (btnGoalSave) {
   btnGoalSave.addEventListener('click', () => {
@@ -2958,11 +3256,12 @@ if (btnChooseBg && customBgInput) {
     const file = customBgInput.files && customBgInput.files[0];
     if (!file) return;
     const reader = new FileReader();
-    reader.onload = () => {
+    reader.onload = async () => {
       if (typeof reader.result !== 'string') return;
       customBgDataUrl = reader.result;
+      localStorage.removeItem(CUSTOM_BG_KEY);
       try {
-        localStorage.setItem(CUSTOM_BG_KEY, customBgDataUrl);
+        await saveCustomBgToDb(customBgDataUrl);
       } catch (_) { }
       applyCustomBackground();
     };
@@ -2976,6 +3275,7 @@ if (btnResetBg) {
     playButtonClick();
     customBgDataUrl = '';
     localStorage.removeItem(CUSTOM_BG_KEY);
+    saveCustomBgToDb('').catch(() => {});
     applyCustomBackground();
   });
 }
@@ -3077,7 +3377,7 @@ if (btnSummaryNew) {
     closeSummaryModal();
     summaryShownForSession = false;
     lastChimeMilestoneSec = 0;
-    goalNotifiedForTarget = 0;
+    resetGoalProgressTimer();
     state.pumpkins.forEach(p => {
       p.running = false;
       p.lastTickAt = null;
@@ -3124,7 +3424,7 @@ if (btnSfx) {
   });
 }
 
-if (btnTopSound) {
+if (btnTopSound && !document.getElementById('sound-popover')) {
   btnTopSound.addEventListener('click', () => {
     const isSoundActive = sfxEnabled || sound.musicEnabled;
     setAllSoundEnabled(!isSoundActive);
@@ -3314,50 +3614,58 @@ if (btnMenuZen) {
   });
 }
 
-btnMinus.addEventListener('click', () => {
-  playButtonClick();
-  const val = clampCount(Number(countInput.value) - 1);
-  countInput.value = val;
-  countSlider.value = val;
-});
+if (btnMinus && countInput && countSlider) {
+  btnMinus.addEventListener('click', () => {
+    playButtonClick();
+    const val = clampCount(Number(countInput.value) - 1);
+    countInput.value = val;
+    countSlider.value = val;
+  });
+}
 
-btnPlus.addEventListener('click', () => {
-  playButtonClick();
-  const val = clampCount(Number(countInput.value) + 1);
-  countInput.value = val;
-  countSlider.value = val;
-});
+if (btnPlus && countInput && countSlider) {
+  btnPlus.addEventListener('click', () => {
+    playButtonClick();
+    const val = clampCount(Number(countInput.value) + 1);
+    countInput.value = val;
+    countSlider.value = val;
+  });
+}
 
-countSlider.addEventListener('input', () => {
-  countInput.value = countSlider.value;
-});
+if (countSlider && countInput) {
+  countSlider.addEventListener('input', () => {
+    countInput.value = countSlider.value;
+  });
 
-countInput.addEventListener('change', () => {
-  const val = clampCount(countInput.value);
-  countInput.value = val;
-  countSlider.value = val;
-});
+  countInput.addEventListener('change', () => {
+    const val = clampCount(countInput.value);
+    countInput.value = val;
+    countSlider.value = val;
+  });
+}
 
-btnStartSession.addEventListener('click', () => {
-  playButtonClick();
-  sound.playWelcomeChord();
-  createSession(countInput.value);
-});
-
-btnContinueSaved.addEventListener('click', () => {
-  playButtonClick();
-  const saved = loadState();
-  if (saved) {
-    state = saved;
-    syncChimeMilestoneToWorkedSec(
-      state.pumpkins.reduce((sum, p) => sum + (Number(p.seconds) || 0), 0)
-    );
-    goalNotifiedForTarget = 0;
-    summaryShownForSession = false;
+if (btnStartSession && countInput) {
+  btnStartSession.addEventListener('click', () => {
+    playButtonClick();
     sound.playWelcomeChord();
-    openWorkspace();
-  }
-});
+    createSession(countInput.value);
+  });
+}
+
+if (btnContinueSaved) {
+  btnContinueSaved.addEventListener('click', () => {
+    playButtonClick();
+    const saved = loadState();
+    if (saved) {
+      state = saved;
+      syncChimeMilestoneToWorkedSec();
+      goalNotifiedForTarget = 0;
+      summaryShownForSession = false;
+      sound.playWelcomeChord();
+      openWorkspace();
+    }
+  });
+}
 
 if (btnAddPumpkin) {
   btnAddPumpkin.addEventListener('click', () => {
@@ -3411,15 +3719,19 @@ if (btnGoalFinish) {
   });
 }
 
-btnSave.addEventListener('click', () => {
-  playButtonClick();
-  saveState(true);
-});
+if (btnSave) {
+  btnSave.addEventListener('click', () => {
+    playButtonClick();
+    saveState(true);
+  });
+}
 
-btnRestart.addEventListener('click', () => {
-  playButtonClick();
-  openRestartModal();
-});
+if (btnRestart) {
+  btnRestart.addEventListener('click', () => {
+    playButtonClick();
+    openRestartModal();
+  });
+}
 
 if (btnRestartCancel) {
   btnRestartCancel.addEventListener('click', () => {
@@ -3434,7 +3746,7 @@ if (btnRestartConfirm) {
     closeRestartModal();
     summaryShownForSession = false;
     lastChimeMilestoneSec = 0;
-    goalNotifiedForTarget = 0;
+    resetGoalProgressTimer();
 
     state.pumpkins.forEach(p => {
       p.running = false;
@@ -3459,16 +3771,22 @@ if (restartModal) {
   });
 }
 
-btnMenu.addEventListener('click', () => {
-  playButtonClick();
-  state.pumpkins.forEach(p => {
-    p.lastTickAt = null;
+if (btnMenu) {
+  btnMenu.addEventListener('click', () => {
+    playButtonClick();
+    const now = Date.now();
+    state.pumpkins.forEach(p => {
+      if (p.running && p.lastTickAt) {
+        p.seconds += Math.max(0, Math.floor((now - p.lastTickAt) / 1000));
+        p.lastTickAt = now;
+      }
+    });
+    saveState();
+    const saved = loadState();
+    if (saved && btnContinueSaved) btnContinueSaved.classList.remove('hidden');
+    openMenu('session');
   });
-  saveState();
-  const saved = loadState();
-  if (saved) btnContinueSaved.classList.remove('hidden');
-  openMenu('session');
-});
+}
 
 if (btnExit) {
   btnExit.addEventListener('click', () => {
@@ -3558,7 +3876,12 @@ window.addEventListener('DOMContentLoaded', () => {
   applyMistStrength();
   applyLanguageUI();
 
-  if (window.PumpkyFeatures) window.PumpkyFeatures.initRainVolumeControl();
+  if (window.PumpkyFeatures && typeof window.PumpkyFeatures.initRainVolumeControl === 'function') {
+    window.PumpkyFeatures.initRainVolumeControl();
+  }
+  if (window.PumpkyFeatures && typeof window.PumpkyFeatures.initTopSoundMenu === 'function') {
+    window.PumpkyFeatures.initTopSoundMenu();
+  }
 
   if (btnSkipIntro) {
     btnSkipIntro.addEventListener('click', () => {
@@ -3580,9 +3903,7 @@ window.addEventListener('DOMContentLoaded', () => {
 
     const playPromise = introVideo.play();
     if (playPromise && typeof playPromise.catch === 'function') {
-      playPromise.catch(() => {
-        // Если автовоспроизведение видео заблокировано — оверлей остаётся на экране, пока пользователь не нажмёт «Пропустить →»
-      });
+      playPromise.catch(() => { });
     }
   } else {
     finishIntro();
@@ -3675,329 +3996,3 @@ function initGameUpdateBanner() {
     }
   });
 }
-
-// === ГАРАНТИРОВАННЫЙ ТИКЕР ПРИ ОТКРЫТЫХ НАСТРОЙКАХ И ВОЗВРАТЕ НА ПОЛЯНУ ===
-// === ГАРАНТИРОВАННЫЙ ТИКЕР ПРИ ОТКРЫТЫХ НАСТРОЙКАХ И ВОЗВРАТЕ НА ПОЛЯНУ ===
-(function () {
-  if (window.__vestimoKeepAliveTickerInstalled) return;
-  window.__vestimoKeepAliveTickerInstalled = true;
-
-  let prevNow = Date.now();
-
-  function tickPumpkinsByRealTime() {
-    const now = Date.now();
-    const rawDiffSec = Math.floor((now - prevNow) / 1000);
-    if (rawDiffSec <= 0) return false;
-
-    const diffSec = Math.min(2, rawDiffSec);
-    prevNow = now;
-
-    if (typeof state === 'undefined' || !Array.isArray(state.pumpkins)) {
-      return false;
-    }
-
-    let anyUpdated = false;
-    for (const p of state.pumpkins) {
-      if (p && p.running && !p.popped) {
-        p.seconds = (Number(p.seconds) || 0) + diffSec;
-        p.lastTickAt = now;
-        anyUpdated = true;
-      }
-    }
-
-    if (anyUpdated) {
-      if (typeof checkForestChimeByWorkedTime === 'function') checkForestChimeByWorkedTime();
-      if (typeof checkSessionGoalReached === 'function') checkSessionGoalReached();
-      if (typeof updateTopStatsMeta === 'function') updateTopStatsMeta();
-
-      if (typeof editingTaskId !== 'undefined' && editingTaskId !== null) {
-        const cards = document.querySelectorAll('#garden-grid .pumpkin-card');
-        state.pumpkins.forEach((p, idx) => {
-          const pill = cards[idx] && cards[idx].querySelector('.timer-pill');
-          if (pill) {
-            pill.textContent = p.running ? `⏸ ${formatDuration(p.seconds)}` : `▶ ${formatDuration(p.seconds)}`;
-          }
-        });
-      } else {
-        const ws = document.getElementById('workspace');
-        if (ws && !ws.classList.contains('hidden') && typeof renderGarden === 'function') {
-          renderGarden();
-        }
-      }
-
-      if (state.pumpkins.some(p => p.running && p.seconds % 10 === 0) && typeof saveState === 'function') {
-        saveState();
-      }
-    }
-
-    return anyUpdated;
-  }
-
-  setInterval(tickPumpkinsByRealTime, 500);
-
-  if (typeof openWorkspace === 'function') {
-    const originalOpenWorkspace = openWorkspace;
-    window.openWorkspace = function (...args) {
-      prevNow = Date.now();
-      const result = originalOpenWorkspace.apply(this, args);
-      tickPumpkinsByRealTime();
-      if (typeof renderGarden === 'function') {
-        renderGarden();
-      }
-      return result;
-    };
-  }
-})();
-
-// === СОХРАНЕНИЕ СОСТОЯНИЯ АКТИВНЫХ ТЫКВ ПРИ ВХОДЕ/ВЫХОДЕ ИЗ МЕНЮ ===
-(function () {
-  if (window.__vestimoKeepRunningOnReturnInstalled) return;
-  window.__vestimoKeepRunningOnReturnInstalled = true;
-
-  let runningIdsBeforeMenu = [];
-
-  if (typeof openMenu === 'function') {
-    const origOpenMenu = openMenu;
-    window.openMenu = function (...args) {
-      if (typeof state !== 'undefined' && Array.isArray(state.pumpkins)) {
-        runningIdsBeforeMenu = state.pumpkins
-          .filter(p => p && p.running && !p.popped)
-          .map(p => p.id);
-      }
-      return origOpenMenu.apply(this, args);
-    };
-  }
-
-  if (typeof openWorkspace === 'function') {
-    const origOpenWorkspace = openWorkspace;
-    window.openWorkspace = function (...args) {
-      const res = origOpenWorkspace.apply(this, args);
-      if (typeof state !== 'undefined' && Array.isArray(state.pumpkins) && runningIdsBeforeMenu.length > 0) {
-        const now = Date.now();
-        for (const p of state.pumpkins) {
-          if (p && !p.popped && runningIdsBeforeMenu.includes(p.id)) {
-            p.running = true;
-            p.lastTickAt = now;
-          }
-        }
-        runningIdsBeforeMenu = [];
-        if (typeof renderGarden === 'function') {
-          renderGarden();
-        }
-      }
-      return res;
-    };
-  }
-})();
-
-
-
-// === ФИКС v2: АНИМАЦИЯ ПРИ «СКРЫТЬ ЛОПНУТЫЕ» + ЧЕСТНОЕ ВРЕМЯ ЦЕЛИ ПО DATE.NOW() ===
-// === ФИКС v2: АНИМАЦИЯ ПРИ «СКРЫТЬ ЛОПНУТЫЕ» + НЕЗАВИСИМОЕ ВРЕМЯ ЦЕЛИ ===
-(function () {
-  if (window.__vestimoGoalAndHidePatchV2Installed) return;
-  window.__vestimoGoalAndHidePatchV2Installed = true;
-
-  let goalPaused = false;
-  let goalActiveMs = 0;
-  let goalLastRealMs = Date.now();
-  const pendingHideIds = new Set();
-
-  function stepGoalRealTime() {
-    const now = Date.now();
-    const dtMs = Math.max(0, Math.min(2000, now - goalLastRealMs));
-    goalLastRealMs = now;
-
-    if (!goalPaused && typeof goalMinutes === 'number' && goalMinutes > 0) {
-      goalActiveMs += dtMs;
-    }
-  }
-
-  if (typeof togglePopPumpkin === 'function') {
-    const origTogglePop = togglePopPumpkin;
-    window.togglePopPumpkin = function (id, ...rest) {
-      const target =
-        typeof state !== 'undefined' && Array.isArray(state.pumpkins)
-          ? state.pumpkins.find(p => p.id === id)
-          : null;
-
-      const wasIntact = Boolean(target && !target.popped);
-      const hideActive = Boolean(typeof hidePoppedPumpkins !== 'undefined' && hidePoppedPumpkins);
-
-      if (wasIntact && hideActive) {
-        pendingHideIds.add(id);
-        window.__tempAllowPoppedIds = pendingHideIds;
-      }
-
-      const res = origTogglePop.call(this, id, ...rest);
-
-      if (wasIntact && hideActive) {
-        const cardEl = document.querySelector(`.pumpkin-card[data-pumpkin-id="${id}"]`);
-        const visualEl = cardEl ? cardEl.querySelector('.pumpkin-visual') : null;
-        if (visualEl && typeof spawnPumpkinSplatOnElement === 'function') {
-          spawnPumpkinSplatOnElement(visualEl);
-        }
-
-        setTimeout(() => {
-          pendingHideIds.delete(id);
-          if (pendingHideIds.size === 0) {
-            window.__tempAllowPoppedIds = null;
-          }
-          if (typeof renderGarden === 'function') {
-            renderGarden();
-          }
-        }, 1200);
-      }
-
-      return res;
-    };
-  }
-
-  if (typeof renderGarden === 'function') {
-    const origRenderGarden = renderGarden;
-    window.renderGarden = function (...args) {
-      const prevHide = typeof hidePoppedPumpkins !== 'undefined' ? hidePoppedPumpkins : false;
-      window.__tempAllowPoppedIds = prevHide && pendingHideIds.size > 0 ? pendingHideIds : null;
-
-      const res = origRenderGarden.apply(this, args);
-
-      if (typeof state !== 'undefined' && Array.isArray(state.pumpkins)) {
-        const cards = document.querySelectorAll('#garden-grid .pumpkin-card');
-        const visiblePumpkins = prevHide
-          ? state.pumpkins.filter(
-            p => !p.popped || (window.__tempAllowPoppedIds && window.__tempAllowPoppedIds.has(p.id))
-          )
-          : state.pumpkins;
-
-        cards.forEach((card, idx) => {
-          const item = visiblePumpkins[idx];
-          if (item) {
-            card.setAttribute('data-pumpkin-id', String(item.id));
-            if (prevHide && pendingHideIds.has(item.id)) {
-              card.classList.add('popped', 'is-hiding-soon');
-            }
-          }
-        });
-      }
-
-      return res;
-    };
-  }
-
-  window.toggleGoalPause = function () {
-    stepGoalRealTime();
-    goalPaused = !goalPaused;
-    goalLastRealMs = Date.now();
-    if (typeof playButtonClick === 'function') playButtonClick();
-    if (typeof updateTopStatsMeta === 'function') updateTopStatsMeta();
-    syncGoalPauseButtonUI();
-  };
-
-  window.resetGoalProgress = function () {
-    goalActiveMs = 0;
-    goalPaused = false;
-    goalLastRealMs = Date.now();
-    if (typeof goalNotifiedForTarget !== 'undefined') {
-      goalNotifiedForTarget = 0;
-    }
-    if (typeof updateTopStatsMeta === 'function') updateTopStatsMeta();
-    syncGoalPauseButtonUI();
-  };
-
-  function syncGoalPauseButtonUI() {
-    let pauseBtn = document.getElementById('btn-goal-pause-toggle');
-    const goalModalEl = document.getElementById('goal-modal');
-    if (!goalModalEl) return;
-
-    if (!pauseBtn) {
-      const actionsRow =
-        goalModalEl.querySelector('.modal-actions') ||
-        goalModalEl.querySelector('.goal-actions') ||
-        goalModalEl.querySelector('.modal-footer');
-      if (actionsRow) {
-        pauseBtn = document.createElement('button');
-        pauseBtn.type = 'button';
-        pauseBtn.id = 'btn-goal-pause-toggle';
-        pauseBtn.className = 'btn secondary-btn';
-        pauseBtn.addEventListener('click', () => {
-          window.toggleGoalPause();
-        });
-        actionsRow.insertBefore(pauseBtn, actionsRow.firstChild);
-      }
-    }
-
-    if (pauseBtn) {
-      const isEn = typeof currentLang !== 'undefined' && currentLang === 'en';
-      pauseBtn.textContent = goalPaused
-        ? (isEn ? '▶ Resume goal' : '▶ Продолжить цель')
-        : (isEn ? '⏸ Pause goal' : '⏸ Пауза цели');
-      pauseBtn.classList.toggle('is-paused', goalPaused);
-    }
-  }
-
-  if (typeof setSessionGoalMinutes === 'function') {
-    const origSetGoal = setSessionGoalMinutes;
-    window.setSessionGoalMinutes = function (mins, ...rest) {
-      const res = origSetGoal.call(this, mins, ...rest);
-      goalActiveMs = 0;
-      goalPaused = false;
-      goalLastRealMs = Date.now();
-      if (typeof goalNotifiedForTarget !== 'undefined') {
-        goalNotifiedForTarget = 0;
-      }
-      if (typeof updateTopStatsMeta === 'function') updateTopStatsMeta();
-      syncGoalPauseButtonUI();
-      return res;
-    };
-  }
-
-  if (typeof openGoalModal === 'function') {
-    const origOpenGoalModal = openGoalModal;
-    window.openGoalModal = function (...args) {
-      const res = origOpenGoalModal.apply(this, args);
-      syncGoalPauseButtonUI();
-      return res;
-    };
-  }
-
-  if (typeof updateTopStatsMeta === 'function') {
-    const origUpdateTopStats = updateTopStatsMeta;
-    window.updateTopStatsMeta = function (...args) {
-      stepGoalRealTime();
-      const res = origUpdateTopStats.apply(this, args);
-      const fireEl = document.getElementById('fire-total-minutes');
-      if (fireEl && typeof goalMinutes === 'number' && goalMinutes > 0) {
-        const goalMinsDone = Math.floor(goalActiveMs / 60000);
-        const unit = typeof t === 'function' ? t('minutesUnit') : 'мин';
-        const pauseMark = goalPaused ? ' ⏸' : '';
-        fireEl.textContent = `🔥 ${goalMinsDone} / ${goalMinutes} ${unit}${pauseMark}`;
-        fireEl.classList.toggle('goal-reached', goalMinsDone >= goalMinutes);
-      }
-      return res;
-    };
-  }
-
-  if (typeof checkSessionGoalReached === 'function') {
-    window.checkSessionGoalReached = function () {
-      stepGoalRealTime();
-      if (goalPaused) return;
-      if (typeof goalMinutes !== 'number' || goalMinutes <= 0) return;
-      if (typeof goalNotifiedForTarget !== 'undefined' && goalNotifiedForTarget === goalMinutes) return;
-
-      const goalMinsDone = Math.floor(goalActiveMs / 60000);
-      if (goalMinsDone >= goalMinutes) {
-        if (typeof goalNotifiedForTarget !== 'undefined') {
-          goalNotifiedForTarget = goalMinutes;
-        }
-        if (typeof playOwlGoalSound === 'function') playOwlGoalSound();
-        if (typeof openGoalReachedModal === 'function') openGoalReachedModal();
-      }
-    };
-  }
-
-  setInterval(() => {
-    stepGoalRealTime();
-    if (typeof checkSessionGoalReached === 'function') checkSessionGoalReached();
-    if (typeof updateTopStatsMeta === 'function') updateTopStatsMeta();
-  }, 500);
-})();

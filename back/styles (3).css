@@ -1,0 +1,2663 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+}
+
+body,
+button,
+input,
+select,
+.tool-btn,
+.badge,
+.save-indicator {
+  font-family: 'Comfortaa', 'Rubik', sans-serif;
+}
+
+body {
+  width: 1160px;
+  height: 740px;
+  overflow: hidden;
+  background: radial-gradient(circle at 50% 20%, #1b243b 0%, #0b0e17 75%);
+  color: #f3f4f6;
+  position: relative;
+}
+
+/* --- Атмосферный фон --- */
+.scene-bg {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background:
+    linear-gradient(180deg, rgba(8, 11, 19, 0.12) 0%, rgba(8, 11, 19, 0.3) 100%),
+    url('Sourses/img/back.png') center center / cover no-repeat;
+}
+
+
+
+/* --- Живое дыхание света вокруг луны --- */
+.moon {
+  position: absolute;
+  top: 10px;
+  right: 65px;
+  width: 190px;
+  height: 190px;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 4;
+  background: radial-gradient(
+    circle,
+    rgba(255, 246, 204, 0.58) 0%,
+    rgba(248, 212, 122, 0.28) 40%,
+    rgba(245, 208, 118, 0.08) 64%,
+    transparent 76%
+  );
+  filter: blur(4px);
+  animation: moonGlowCycle 7s ease-in-out infinite;
+}
+
+@keyframes moonGlowCycle {
+  0%,
+  100% {
+    transform: translate(0, 0) scale(0.9);
+    opacity: 0.35;
+  }
+  50% {
+    transform: translate(-6px, 4px) scale(1.18);
+    opacity: 1;
+  }
+}
+
+/* --- Плывущие облака в небе --- */
+.clouds-animated {
+  position: absolute;
+  top: 10px;
+  left: -35%;
+  width: 170%;
+  height: 230px;
+  z-index: 3;
+  filter: blur(14px);
+  opacity: 0.9;
+  background:
+    radial-gradient(ellipse 14% 28% at 15% 35%, rgba(220, 236, 255, 0.45), transparent 70%),
+    radial-gradient(ellipse 18% 34% at 38% 25%, rgba(190, 215, 245, 0.42), transparent 72%),
+    radial-gradient(ellipse 15% 26% at 62% 40%, rgba(230, 242, 255, 0.44), transparent 70%),
+    radial-gradient(ellipse 19% 32% at 85% 30%, rgba(195, 220, 248, 0.40), transparent 72%);
+  animation: cloudsMoveLive 28s linear infinite;
+}
+
+@keyframes cloudsMoveLive {
+  0% {
+    transform: translateX(0);
+  }
+  50% {
+    transform: translateX(14%);
+  }
+  100% {
+    transform: translateX(0);
+  }
+}
+
+/* --- Падающие листики --- */
+.falling-leaf {
+  position: absolute;
+  top: -20px;
+  left: 0;
+  width: var(--leaf-w, 10px);
+  height: var(--leaf-h, 7px);
+  border-radius: 100% 0 100% 0;
+  background: linear-gradient(135deg, #ff9f43, #d35400);
+  box-shadow: 0 0 8px rgba(255, 159, 67, 0.35);
+  pointer-events: none;
+  z-index: 5;
+  opacity: 0;
+  animation: var(--leaf-anim, leafFallRareA) var(--leaf-dur, 34s) ease-in-out var(--leaf-delay, 0s) infinite;
+}
+
+@keyframes leafFallRareA {
+  0% {
+    transform: translate(140px, -16px) rotate(0deg);
+    opacity: 0;
+  }
+  4% {
+    opacity: 0.85;
+  }
+  12% {
+    transform: translate(175px, 165px) rotate(95deg);
+    opacity: 0.8;
+  }
+  20% {
+    transform: translate(135px, 345px) rotate(190deg);
+    opacity: 0.7;
+  }
+  28% {
+    transform: translate(185px, 535px) rotate(285deg);
+    opacity: 0.45;
+  }
+  34% {
+    transform: translate(160px, 735px) rotate(350deg);
+    opacity: 0;
+  }
+  100% {
+    transform: translate(160px, 735px) rotate(350deg);
+    opacity: 0;
+  }
+}
+
+@keyframes leafFallRareB {
+  0% {
+    transform: translate(890px, -16px) rotate(25deg);
+    opacity: 0;
+  }
+  3% {
+    opacity: 0.8;
+  }
+  10% {
+    transform: translate(850px, 190px) rotate(120deg);
+    opacity: 0.75;
+  }
+  18% {
+    transform: translate(910px, 410px) rotate(215deg);
+    opacity: 0.6;
+  }
+  25% {
+    transform: translate(865px, 610px) rotate(310deg);
+    opacity: 0.35;
+  }
+  30% {
+    transform: translate(885px, 740px) rotate(380deg);
+    opacity: 0;
+  }
+  100% {
+    transform: translate(885px, 740px) rotate(380deg);
+    opacity: 0;
+  }
+}
+
+/* --- Порывистый туман внизу --- */
+.mist {
+  --mist-strength: 0.7;
+  position: absolute;
+  left: -25%;
+  right: -25%;
+  bottom: -20px;
+  height: 270px;
+  pointer-events: none;
+  z-index: 4;
+  filter: blur(18px);
+  background:
+    radial-gradient(ellipse 38% 55% at 22% 70%, rgba(205, 226, 248, 0.42), transparent 72%),
+    radial-gradient(ellipse 45% 60% at 62% 72%, rgba(185, 212, 240, 0.38), transparent 74%),
+    radial-gradient(ellipse 36% 50% at 88% 62%, rgba(215, 234, 252, 0.36), transparent 70%);
+  animation: mistSurgeLive 14s ease-in-out infinite;
+}
+
+.mist::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 36% 50% at 35% 78%, rgba(185, 212, 238, 0.28), transparent 70%),
+    radial-gradient(ellipse 42% 55% at 76% 74%, rgba(200, 222, 245, 0.26), transparent 72%);
+  animation: mistGustReverse 31s ease-in-out infinite;
+}
+
+@keyframes mistSurgeLive {
+  0%,
+  100% {
+    transform: translateX(-6%) translateY(6px) scaleX(0.98);
+    opacity: calc(0.35 * var(--mist-strength, 0.7));
+  }
+  50% {
+    transform: translateX(7%) translateY(-6px) scaleX(1.08);
+    opacity: calc(0.95 * var(--mist-strength, 0.7));
+  }
+}
+
+@keyframes mistGustReverse {
+  0%,
+  100% {
+    transform: translateX(7%) translateY(4px);
+    opacity: calc(0.25 * var(--mist-strength, 0.7));
+  }
+  45% {
+    transform: translateX(-6%) translateY(-6px);
+    opacity: calc(0.95 * var(--mist-strength, 0.7));
+  }
+}
+
+/* --- Светлячки: внешний слот двигается по траектории, внутренний элемент светится и реагирует на клик --- */
+/* --- Светлячки: внешний слот двигается по траектории, внутренний элемент светится и реагирует на клик --- */
+.fireflies-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 30;
+  overflow: hidden;
+}
+
+/* --- Светлячки: внешний слот двигается по траектории, внутренний элемент светится и реагирует на клик --- */
+.firefly-slot {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 64px;
+  height: 64px;
+  margin-left: -32px;
+  margin-top: -32px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: auto;
+  cursor: pointer;
+  z-index: 31;
+  will-change: transform;
+}
+
+.firefly-slot:hover .firefly {
+  transform: scale(1.45);
+  box-shadow:
+    0 0 14px 4px rgba(255, 240, 170, 1),
+    0 0 30px 10px rgba(255, 185, 66, 0.8);
+}
+
+.firefly-slot.is-excited {
+  z-index: 26;
+}
+
+.firefly {
+  width: var(--ff-size, 7px);
+  height: var(--ff-size, 7px);
+  border-radius: 50%;
+  background: #ffe58f;
+  box-shadow:
+    0 0 8px 2px rgba(255, 229, 143, 0.95),
+    0 0 20px 6px rgba(255, 177, 66, 0.55);
+  pointer-events: auto;
+  cursor: pointer;
+  animation: fireflyGlow var(--ff-glow-dur, 38s) ease-in-out var(--ff-glow-delay, 0s) infinite;
+  transition: transform 0.35s cubic-bezier(0.22, 1.35, 0.36, 1), box-shadow 0.35s ease, background 0.35s ease;
+}
+
+.firefly-slot.is-excited .firefly {
+  background: var(--ff-burst-bg, #fffbeb);
+  box-shadow:
+    0 0 18px 6px var(--ff-burst-glow-1, rgba(255, 245, 190, 1)),
+    0 0 42px 16px var(--ff-burst-glow-2, rgba(255, 196, 82, 0.9)),
+    0 0 68px 24px rgba(249, 115, 22, 0.5);
+  animation: fireflyExcitedPulse 0.45s ease-in-out infinite alternate;
+}
+
+.firefly-slot.is-calming .firefly,
+.firefly-slot.is-fading .firefly {
+  pointer-events: none;
+  animation: fireflyFadeDown 1.8s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes fireflyFadeDown {
+  0% {
+    transform: scale(2.85);
+    opacity: 1;
+    background: var(--ff-burst-bg, #fffbeb);
+    box-shadow:
+      0 0 18px 6px var(--ff-burst-glow-1, rgba(255, 245, 190, 1)),
+      0 0 42px 16px var(--ff-burst-glow-2, rgba(255, 196, 82, 0.9));
+  }
+  55% {
+    transform: scale(1.45);
+    opacity: 0.85;
+    background: #ffe58f;
+    box-shadow:
+      0 0 12px 4px rgba(255, 229, 143, 0.85),
+      0 0 26px 9px rgba(255, 177, 66, 0.45);
+  }
+  100% {
+    transform: scale(1);
+    opacity: 0.75;
+    background: #ffe58f;
+    box-shadow:
+      0 0 8px 2px rgba(255, 229, 143, 0.95),
+      0 0 20px 6px rgba(255, 177, 66, 0.55);
+  }
+}
+
+@keyframes fireflyExcitedPulse {
+  0% {
+    transform: scale(2.75);
+    opacity: 0.95;
+  }
+  100% {
+    transform: scale(3.15);
+    opacity: 1;
+  }
+}
+
+@keyframes fireflyDriftA {
+  0% { transform: translate(110px, 520px); }
+  20% { transform: translate(340px, 210px); }
+  45% { transform: translate(860px, 160px); }
+  70% { transform: translate(980px, 540px); }
+  88% { transform: translate(480px, 620px); }
+  100% { transform: translate(110px, 520px); }
+}
+
+@keyframes fireflyDriftB {
+  0% { transform: translate(920px, 190px); }
+  18% { transform: translate(620px, 470px); }
+  37% { transform: translate(190px, 310px); }
+  58% { transform: translate(420px, 120px); }
+  79% { transform: translate(780px, 600px); }
+  100% { transform: translate(920px, 190px); }
+}
+
+@keyframes fireflyDriftC {
+  0% { transform: translate(240px, 150px); }
+  25% { transform: translate(730px, 240px); }
+  50% { transform: translate(1020px, 430px); }
+  75% { transform: translate(310px, 560px); }
+  100% { transform: translate(240px, 150px); }
+}
+
+@keyframes fireflyDriftD {
+  0% { transform: translate(660px, 590px); }
+  22% { transform: translate(170px, 430px); }
+  48% { transform: translate(540px, 175px); }
+  74% { transform: translate(940px, 330px); }
+  100% { transform: translate(660px, 590px); }
+}
+
+@keyframes fireflyGlow {
+  0%,
+  100% {
+    opacity: 0.55;
+    transform: scale(0.92);
+    background: #ffe58f;
+    box-shadow:
+      0 0 8px 2px rgba(255, 229, 143, 0.95),
+      0 0 20px 6px rgba(255, 177, 66, 0.55);
+  }
+  20% {
+    opacity: 0.9;
+    transform: scale(1.12);
+    background: #ffe58f;
+    box-shadow:
+      0 0 8px 2px rgba(255, 229, 143, 0.95),
+      0 0 20px 6px rgba(255, 177, 66, 0.55);
+  }
+  38% {
+    opacity: 0.95;
+    transform: scale(1.18);
+    background: #c7f9ff;
+    box-shadow:
+      0 0 9px 2px rgba(165, 243, 252, 0.95),
+      0 0 22px 7px rgba(56, 189, 248, 0.55);
+  }
+  56% {
+    opacity: 0.6;
+    transform: scale(0.95);
+    background: #ffe58f;
+    box-shadow:
+      0 0 8px 2px rgba(255, 229, 143, 0.9),
+      0 0 18px 5px rgba(255, 177, 66, 0.5);
+  }
+  78% {
+    opacity: 1;
+    transform: scale(1.22);
+    background: #ffbe76;
+    box-shadow:
+      0 0 10px 3px rgba(255, 177, 66, 0.98),
+      0 0 24px 8px rgba(249, 115, 22, 0.65);
+  }
+}
+
+
+
+/* --- Стартовое меню и вкладки Сессия / Настройки --- */
+.overlay,
+.start-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(8, 11, 19, 0.65);
+  backdrop-filter: blur(8px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.45s ease;
+}
+
+.overlay.visible,
+.start-overlay.visible {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.modal-card,
+.menu-card {
+  width: 485px;
+  max-width: calc(100vw - 32px);
+  max-height: 92vh;
+  padding: 15px 24px 18px;
+  border-radius: 22px;
+  background: linear-gradient(160deg, rgba(28, 36, 58, 0.95), rgba(16, 21, 35, 0.97));
+  border: 1px solid rgba(255, 159, 67, 0.28);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  transform: translateY(18px) scale(0.96);
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.overlay.visible .modal-card,
+.start-overlay.visible .menu-card {
+  transform: translateY(0) scale(1);
+}
+
+.menu-panel {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1 1 auto;
+}
+
+.menu-title {
+  font-size: 25px;
+  letter-spacing: 1.5px;
+  color: #ffb142;
+  margin-bottom: 6px;
+  font-family: 'Unbounded', 'Comfortaa', sans-serif;
+}
+
+.menu-subtitle {
+  font-size: 13px;
+  color: #aeb8cc;
+  line-height: 1.4;
+  margin-bottom: 16px;
+}
+
+.count-control {
+  background: rgba(11, 14, 23, 0.55);
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  margin-bottom: 16px;
+}
+
+.count-stepper {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-bottom: 12px;
+}
+
+.count-btn {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 177, 66, 0.4);
+  background: rgba(255, 177, 66, 0.12);
+  color: #ffb142;
+  font-size: 17px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+
+.count-slider {
+  width: 100%;
+  accent-color: #ff9f43;
+  cursor: pointer;
+}
+
+.menu-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.menu-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  padding: 4px;
+  border-radius: 12px;
+  background: rgba(10, 14, 24, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.07);
+  margin-bottom: 10px;
+}
+
+.menu-tab-btn,
+.menu-tab {
+  padding: 7px 12px;
+  border-radius: 9px;
+  border: none;
+  background: transparent;
+  color: #aeb8cc;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.menu-tab-btn:hover,
+.menu-tab:hover {
+  color: #f8fafc;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.menu-tab-btn.active,
+.menu-tab.active {
+  color: #16120e;
+  background: linear-gradient(135deg, #ffb142, #ff793f);
+  box-shadow: 0 4px 12px rgba(255, 121, 63, 0.3);
+}
+
+.settings-heading {
+  font-size: 15px;
+  color: #ffb142;
+  margin-bottom: 6px;
+  font-family: 'Unbounded', 'Comfortaa', sans-serif;
+}
+
+.settings-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4.5px;
+  text-align: left;
+}
+
+.setting-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 5px 10px;
+  border-radius: 10px;
+  background: rgba(11, 14, 23, 0.58);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.setting-row-music {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+}
+
+.setting-music-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.setting-track-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding-top: 3px;
+  border-top: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.setting-sublabel {
+  font-size: 11px;
+  color: #aeb8cc;
+}
+
+.setting-select,
+.dark-select {
+  max-width: 220px;
+  width: 100%;
+  padding: 4px 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 177, 66, 0.35);
+  background: rgba(15, 21, 36, 0.92);
+  color: #f8fafc;
+  font-size: 11.5px;
+  cursor: pointer;
+  outline: none;
+}
+
+.setting-select:hover,
+.setting-select:focus {
+  border-color: rgba(255, 177, 66, 0.75);
+}
+
+.setting-label {
+  font-size: 11.5px;
+  color: #e2e8f0;
+}
+
+.setting-slider-controls,
+.music-controls,
+.stepper-inline {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+#pop-power-slider {
+  width: 112px;
+  accent-color: #ff793f;
+  cursor: pointer;
+}
+
+#mist-power-slider {
+  width: 112px;
+  accent-color: #93c5fd;
+  cursor: pointer;
+}
+
+.custom-bg-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.setting-action-btn,
+.mini-pill-btn {
+  padding: 4px 9px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 177, 66, 0.35);
+  background: rgba(255, 177, 66, 0.14);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.setting-action-btn:hover {
+  background: rgba(255, 177, 66, 0.28);
+  border-color: rgba(255, 177, 66, 0.65);
+}
+
+.setting-action-btn.is-off {
+  border-color: rgba(248, 113, 113, 0.45);
+  background: rgba(127, 29, 29, 0.28);
+  color: #fca5a5;
+}
+
+.setting-action-btn.active-mode {
+  border-color: rgba(110, 231, 183, 0.65);
+  background: rgba(16, 185, 129, 0.24);
+  color: #a7f3d0;
+}
+
+.setting-action-btn.setting-reset-btn {
+  border-color: rgba(250, 204, 21, 0.4);
+  background: rgba(202, 138, 4, 0.16);
+  color: #fde68a;
+}
+
+.setting-action-btn.setting-reset-btn:hover {
+  border-color: rgba(250, 204, 21, 0.78);
+  background: rgba(202, 138, 4, 0.3);
+  color: #fff;
+}
+
+.setting-action-btn.setting-exit-btn {
+  border-color: rgba(251, 146, 60, 0.45);
+  background: rgba(234, 88, 12, 0.18);
+  color: #fed7aa;
+}
+
+.setting-action-btn.setting-exit-btn:hover {
+  border-color: rgba(251, 146, 60, 0.8);
+  background: rgba(234, 88, 12, 0.32);
+  color: #fff;
+}
+
+.setting-music-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+#menu-music-slider,
+.mini-slider {
+  width: 86px;
+  accent-color: #ff9f43;
+  cursor: pointer;
+}
+
+.setting-vol-val,
+.mini-value {
+  min-width: 34px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #ffb142;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+
+.mini-stepper {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.mini-step-btn {
+  width: 22px;
+  height: 22px;
+  border-radius: 7px;
+  border: 1px solid rgba(255, 177, 66, 0.4);
+  background: rgba(255, 177, 66, 0.14);
+  color: #ffb142;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.mini-step-btn:hover:not(:disabled) {
+  background: rgba(255, 177, 66, 0.3);
+}
+
+.mini-step-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.mini-step-val {
+  min-width: 20px;
+  text-align: center;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #ffb142;
+}
+
+.settings-footer-actions {
+  margin-top: 8px;
+  display: flex;
+  justify-content: center;
+}
+
+.settings-back-btn {
+  width: 100%;
+  padding: 8px 16px;
+  font-size: 13px;
+}
+
+.modal-icon {
+  font-size: 44px;
+  margin-bottom: 4px;
+  filter: drop-shadow(0 6px 14px rgba(255, 140, 0, 0.45));
+}
+
+.modal-card h1 {
+  font-size: 27px;
+  letter-spacing: 3px;
+  color: #ffb142;
+  margin-bottom: 6px;
+  font-family: 'Unbounded', 'Comfortaa', sans-serif;
+}
+
+.subtitle {
+  font-size: 13px;
+  color: #aeb8cc;
+  line-height: 1.4;
+  margin-bottom: 16px;
+}
+
+.counter-box {
+  background: rgba(11, 14, 23, 0.55);
+  padding: 14px;
+  border-radius: 14px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  margin-bottom: 16px;
+}
+
+.counter-box label {
+  display: block;
+  font-size: 12.5px;
+  color: #cbd5e1;
+  margin-bottom: 10px;
+}
+
+.counter-controls {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  margin-bottom: 12px;
+}
+
+.circle-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 177, 66, 0.4);
+  background: rgba(255, 177, 66, 0.12);
+  color: #ffb142;
+  font-size: 19px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.circle-btn:hover {
+  background: rgba(255, 177, 66, 0.28);
+  transform: scale(1.06);
+}
+
+#pumpkin-count {
+  width: 74px;
+  text-align: center;
+  font-size: 23px;
+  font-weight: 700;
+  color: #fff;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 10px;
+  padding: 5px;
+}
+
+#pumpkin-slider {
+  width: 100%;
+  accent-color: #ff9f43;
+  cursor: pointer;
+}
+
+.modal-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.primary-btn {
+  padding: 11px 18px;
+  border: none;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 700;
+  color: #16120e;
+  background: linear-gradient(135deg, #ffb142, #ff793f);
+  cursor: pointer;
+  box-shadow: 0 8px 20px rgba(255, 121, 63, 0.35);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.primary-btn:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 12px 24px rgba(255, 121, 63, 0.48);
+}
+
+.secondary-btn {
+  padding: 10px 16px;
+  border-radius: 12px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.06);
+  color: #e2e8f0;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.secondary-btn:hover {
+  background: rgba(255, 255, 255, 0.14);
+  border-color: rgba(255, 255, 255, 0.28);
+}
+
+.timer-menu-btn.is-active {
+  border-color: rgba(255, 177, 66, 0.75);
+  background: rgba(255, 159, 67, 0.2);
+  color: #fde68a;
+  font-variant-numeric: tabular-nums;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* --- Рабочее окно и поляна --- */
+.workspace {
+  position: relative;
+  z-index: 10;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  padding: 16px 20px 20px;
+  opacity: 0;
+  transition: opacity 0.5s ease;
+}
+
+.workspace.visible {
+  opacity: 1;
+}
+
+.topbar {
+  position: relative;
+  z-index: 55;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 14px;
+  border-radius: 14px;
+  background: rgba(17, 23, 39, 0.66);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  backdrop-filter: blur(5px);
+  margin-bottom: 14px;
+  transition: opacity 0.45s ease, transform 0.45s ease;
+}
+
+.topbar-left {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+}
+
+.topbar-meta {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: nowrap;
+}
+
+.progress-badge {
+  font-size: 12.5px;
+  white-space: nowrap;
+  color: #f8fafc;
+}
+
+.progress-badge strong {
+  color: #ffb142;
+}
+
+.meta-chip {
+  padding: 3px 8px;
+  border-radius: 8px;
+  font-size: 11px;
+  white-space: nowrap;
+  color: #cbd5e1;
+  background: rgba(15, 23, 42, 0.65);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+}
+
+.fire-chip {
+  font-weight: 700;
+  color: #fff3c4;
+  background: linear-gradient(135deg, rgba(234, 88, 12, 0.36), rgba(251, 146, 60, 0.2));
+  border: 1px solid rgba(255, 159, 67, 0.55);
+  cursor: pointer;
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+}
+
+.top-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 6px 9px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(16, 22, 38, 0.58);
+  color: #f1f5f9;
+  font-size: 11.5px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.top-btn-danger {
+  border-color: rgba(251, 146, 60, 0.35);
+  color: #fed7aa;
+}
+
+.stats {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+}
+
+.badge {
+  font-size: 12.5px;
+  white-space: nowrap;
+  color: #f8fafc;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+}
+
+.badge strong {
+  color: #ffb142;
+}
+
+.save-indicator {
+  font-size: 11px;
+  white-space: nowrap;
+  color: #6ee7b7;
+  opacity: 0.92;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+}
+
+.start-time-pill {
+  padding: 3px 8px;
+  border-radius: 8px;
+  font-size: 11px;
+  white-space: nowrap;
+  color: #cbd5e1;
+  background: rgba(15, 23, 42, 0.65);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+}
+
+.fire-minutes-badge {
+  padding: 3px 9px;
+  border-radius: 8px;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  color: #e2e8f0;
+  background: rgba(15, 23, 42, 0.65);
+  border: 1px solid rgba(148, 163, 184, 0.25);
+  box-shadow: none;
+  animation: none;
+}
+
+@keyframes firePulse {
+  0%,
+  100% {
+    box-shadow: 0 0 10px rgba(249, 115, 22, 0.3), inset 0 0 6px rgba(255, 190, 92, 0.16);
+    transform: scale(1);
+  }
+  50% {
+    box-shadow: 0 0 16px rgba(255, 121, 63, 0.58), inset 0 0 10px rgba(255, 229, 143, 0.32);
+    transform: scale(1.03);
+  }
+}
+
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+}
+
+.tool-btn {
+  padding: 6px 9px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(16, 22, 38, 0.58);
+  color: #f1f5f9;
+  font-size: 11.5px;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.tool-btn:hover:not(:disabled) {
+  background: rgba(255, 255, 255, 0.16);
+  transform: translateY(-1px);
+}
+
+.tool-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.crow-sound-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-color: rgba(255, 177, 66, 0.32);
+}
+
+.crow-sound-btn.is-muted {
+  border-color: rgba(248, 113, 113, 0.45);
+  background: rgba(127, 29, 29, 0.26);
+  color: #fca5a5;
+}
+
+.crow-icon-slot {
+  width: 15px;
+  height: 15px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.tool-btn.danger:hover {
+  border-color: rgba(248, 113, 113, 0.5);
+  background: rgba(239, 68, 68, 0.22);
+}
+
+.tool-btn.exit-btn {
+  border-color: rgba(251, 146, 60, 0.35);
+  color: #fed7aa;
+}
+
+.tool-btn.exit-btn:hover {
+  border-color: rgba(251, 146, 60, 0.75);
+  background: rgba(234, 88, 12, 0.25);
+  color: #fff;
+}
+
+/* --- Тёмные модальные окна (О программе, Рестарт и Таймер) --- */
+.dark-dialog-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(6, 9, 16, 0.74);
+  backdrop-filter: blur(7px);
+}
+
+.dark-dialog-card {
+  width: 390px;
+  padding: 22px 24px;
+  border-radius: 20px;
+  background:
+    radial-gradient(circle at 80% 10%, rgba(255, 140, 40, 0.12), transparent 55%),
+    linear-gradient(160deg, rgba(24, 30, 48, 0.98), rgba(11, 15, 25, 0.99));
+  border: 1px solid rgba(255, 159, 67, 0.36);
+  box-shadow: 0 24px 56px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  text-align: center;
+}
+
+.about-gothic-title {
+  font-family: 'Pirata One', 'Unbounded', serif;
+  font-size: 32px;
+  letter-spacing: 2px;
+  color: #ffb142;
+  text-shadow: 0 3px 14px rgba(255, 121, 63, 0.45);
+  margin-bottom: 10px;
+}
+
+.about-contact-badge {
+  display: inline-block;
+  margin: 4px auto 16px;
+  padding: 6px 14px;
+  border-radius: 10px;
+  background: rgba(255, 177, 66, 0.14);
+  border: 1px solid rgba(255, 177, 66, 0.4);
+  color: #fde68a;
+  font-size: 12.5px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+  transition: background 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+}
+
+.about-contact-badge:hover {
+  background: rgba(255, 177, 66, 0.26);
+  border-color: rgba(255, 177, 66, 0.75);
+  transform: translateY(-1px);
+}
+
+.dark-dialog-icon {
+  font-size: 32px;
+  margin-bottom: 6px;
+  filter: drop-shadow(0 4px 12px rgba(255, 140, 0, 0.35));
+}
+
+.dark-dialog-title {
+  font-family: 'Unbounded', 'Comfortaa', sans-serif;
+  font-size: 16px;
+  color: #ffb142;
+  margin-bottom: 7px;
+}
+
+.dark-dialog-sub {
+  font-size: 12.5px;
+  color: #b8c2d6;
+  line-height: 1.45;
+  margin-bottom: 16px;
+}
+
+.alarm-countdown-display {
+  font-family: 'Unbounded', 'Consolas', monospace;
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: 2px;
+  color: #fde68a;
+  background: rgba(9, 13, 22, 0.75);
+  border: 1px solid rgba(255, 177, 66, 0.28);
+  border-radius: 12px;
+  padding: 10px 14px;
+  margin-bottom: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.alarm-inputs-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.alarm-unit-box {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+}
+
+.alarm-unit-box label {
+  font-size: 11.5px;
+  color: #aeb8cc;
+}
+
+.alarm-unit-box input {
+  width: 78px;
+  padding: 7px 8px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 177, 66, 0.35);
+  background: rgba(10, 14, 24, 0.85);
+  color: #fff;
+  font-size: 18px;
+  font-weight: 700;
+  text-align: center;
+  outline: none;
+  user-select: text;
+}
+
+.alarm-unit-box input:focus {
+  border-color: #ffb142;
+}
+
+.alarm-colon {
+  font-size: 22px;
+  font-weight: 700;
+  color: #ffb142;
+  margin-top: 18px;
+}
+
+.alarm-presets {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: 16px;
+}
+
+.preset-chip {
+  padding: 5px 10px;
+  border-radius: 8px;
+  border: 1px solid rgba(255, 177, 66, 0.28);
+  background: rgba(255, 177, 66, 0.1);
+  color: #fde68a;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: all 0.18s ease;
+}
+
+.preset-chip:hover {
+  background: rgba(255, 177, 66, 0.24);
+  border-color: rgba(255, 177, 66, 0.65);
+}
+
+.dark-dialog-actions {
+  display: flex;
+  gap: 8px;
+}
+
+.dialog-btn-flex {
+  flex: 1;
+}
+
+.dialog-danger-btn {
+  padding: 10px 16px;
+  border-radius: 12px;
+  border: 1px solid rgba(248, 113, 113, 0.55);
+  background: linear-gradient(135deg, rgba(220, 38, 38, 0.85), rgba(153, 27, 27, 0.92));
+  color: #fff;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.18s ease, box-shadow 0.18s ease;
+}
+
+.dialog-danger-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 8px 20px rgba(220, 38, 38, 0.35);
+}
+
+/* Сетка тыкв */
+.garden-grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(176px, 1fr));
+  gap: 14px;
+  align-content: start;
+  justify-items: center;
+  padding: 8px 6px 12px;
+  overflow-y: auto;
+  opacity: 1;
+  transition: opacity 0.35s ease;
+}
+
+.workspace.cards-hidden .garden-grid {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.garden-grid::-webkit-scrollbar {
+  width: 6px;
+}
+
+.garden-grid::-webkit-scrollbar-thumb {
+  background: rgba(255, 177, 66, 0.28);
+  border-radius: 999px;
+}
+
+/* Сбалансированная полупрозрачная карточка */
+.pumpkin-card {
+  width: 174px;
+  padding: 10px 9px;
+  border-radius: 16px;
+  background: rgba(16, 22, 38, 0.52);
+  border: 1px solid rgba(255, 177, 66, 0.26);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.34);
+  backdrop-filter: blur(4px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  cursor: grab;
+  transition: opacity 0.32s ease, transform 0.25s ease, box-shadow 0.3s ease, border-color 0.3s ease, background 0.25s ease;
+}
+
+.pumpkin-card:active {
+  cursor: grabbing;
+}
+
+.pumpkin-card:hover {
+  background: rgba(20, 27, 45, 0.72);
+  border-color: rgba(255, 177, 66, 0.58);
+  transform: translateY(-2px);
+}
+
+.pumpkin-card.running {
+  background: rgba(24, 28, 44, 0.62);
+  border-color: rgba(255, 159, 67, 0.65);
+  box-shadow: 0 0 18px rgba(255, 159, 67, 0.24);
+}
+
+.pumpkin-card.popped {
+  background: rgba(13, 17, 28, 0.42);
+  border-color: rgba(148, 163, 184, 0.2);
+}
+
+.pumpkin-card.is-dragging {
+  opacity: 0.48;
+  transform: scale(0.97);
+  border-style: dashed;
+  border-color: rgba(255, 177, 66, 0.75);
+}
+
+.pumpkin-card.drag-over {
+  background: rgba(35, 39, 62, 0.85);
+  border-color: #fde047;
+  box-shadow: 0 0 22px rgba(255, 177, 66, 0.55), inset 0 0 12px rgba(253, 224, 71, 0.2);
+  transform: scale(1.03);
+}
+
+/* Визуал самой тыквы */
+.pumpkin-visual {
+  width: 74px;
+  height: 64px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  position: relative;
+  animation: pumpkinWobble var(--wobble-dur, 3.4s) ease-in-out infinite;
+  animation-delay: var(--wobble-delay, 0s);
+  transition: transform 0.25s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.25s ease;
+}
+
+.pumpkin-visual:hover {
+  transform: scale(1.12);
+  filter: drop-shadow(0 0 12px rgba(255, 159, 67, 0.65));
+}
+
+.pumpkin-card.popped .pumpkin-visual {
+  animation: none;
+  opacity: 0.65;
+}
+
+.pumpkin-growing {
+  animation: pumpkinGrowPop 0.45s cubic-bezier(0.22, 1.35, 0.36, 1);
+}
+
+@keyframes pumpkinGrowPop {
+  0% {
+    transform: scale(0.35) translateY(12px);
+    opacity: 0.2;
+  }
+  65% {
+    transform: scale(1.12) translateY(-3px);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1) translateY(0);
+    opacity: 1;
+  }
+}
+
+@keyframes pumpkinWobble {
+  0%,
+  100% {
+    transform: rotate(-2.5deg) scale(1);
+  }
+  50% {
+    transform: rotate(2.5deg) scale(1.03);
+  }
+}
+
+/* Плавное дыхание активной тыквы */
+.pumpkin-card.running .pumpkin-visual {
+  border-radius: 50%;
+  box-shadow:
+    0 0 14px rgba(255, 196, 92, 0.45),
+    0 0 28px rgba(255, 121, 63, 0.22);
+  transition: box-shadow 1.2s ease-in-out;
+  animation: pumpkinWobble var(--wobble-dur, 3.4s) ease-in-out infinite;
+}
+
+.pumpkin-card.running.glow-peak .pumpkin-visual {
+  box-shadow:
+    0 0 18px rgba(255, 214, 120, 0.65),
+    0 0 34px rgba(255, 138, 56, 0.34);
+}
+
+/* --- Эффект брызг ("ляп") при лопании --- */
+.splat-burst {
+  position: absolute;
+  inset: -16px;
+  pointer-events: none;
+  z-index: 30;
+  overflow: visible;
+}
+
+.splat-piece {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: var(--sz, 10px);
+  height: var(--sz, 10px);
+  border-radius: var(--rad, 45% 65% 55% 40% / 60% 35% 65% 45%);
+  background: var(--col, #f97316);
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+  opacity: 0;
+  transform: translate(-50%, -50%) scale(0.2);
+  animation: splatStickAndFade var(--dur, 2.2s) cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+@keyframes splatStickAndFade {
+  0% {
+    opacity: 1;
+    transform: translate(-50%, -50%) scale(0.25) rotate(0deg);
+  }
+  18% {
+    opacity: 0.98;
+    transform:
+      translate(calc(-50% + var(--tx, 24px)), calc(-50% + var(--ty, -18px)))
+      scale(var(--sc, 1.15))
+      rotate(var(--rot, 45deg));
+  }
+  65% {
+    opacity: 0.92;
+    transform:
+      translate(calc(-50% + var(--tx, 24px)), calc(-50% + var(--ty, -18px) + 4px))
+      scale(calc(var(--sc, 1.15) * 0.96))
+      rotate(var(--rot, 45deg));
+  }
+  100% {
+    opacity: 0;
+    transform:
+      translate(calc(-50% + var(--tx, 24px)), calc(-50% + var(--ty, -18px) + 12px))
+      scale(0.65)
+      rotate(var(--rot, 45deg));
+  }
+}
+
+/* Плашка таймера */
+.timer-pill {
+  width: 100%;
+  min-height: 30px;
+  padding: 6px 8px;
+  border-radius: 9px;
+  background: rgba(10, 14, 24, 0.56);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #f8fafc;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.85);
+  font-family: 'Consolas', monospace;
+  font-size: 14px;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease, transform 0.15s ease;
+}
+
+.timer-pill:hover {
+  background: rgba(255, 159, 67, 0.28);
+  border-color: rgba(255, 177, 66, 0.7);
+  color: #ffb142;
+  transform: scale(1.02);
+}
+
+.pumpkin-card.running .timer-pill {
+  color: #ffb142;
+  border-color: rgba(255, 177, 66, 0.65);
+  background: rgba(255, 159, 67, 0.18);
+}
+
+/* Подпись задачи и всплывающая подсказка при наведении */
+.task-field-wrap {
+  position: relative;
+  width: 100%;
+}
+
+.task-hover-hint {
+  position: fixed;
+  z-index: 80;
+  pointer-events: none;
+  padding: 5px 10px;
+  border-radius: 8px;
+  background: rgba(10, 14, 24, 0.95);
+  border: 1px solid rgba(255, 177, 66, 0.55);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.5);
+  color: #fde68a;
+  font-size: 11.5px;
+  font-weight: 600;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translate(-50%, -100%);
+  transition: opacity 0.14s ease;
+}
+
+.task-hover-hint.visible {
+  opacity: 1;
+}
+
+.task-title-box {
+  width: 100%;
+  min-height: 26px;
+  padding: 4px 7px;
+  border-radius: 7px;
+  background: rgba(10, 14, 24, 0.38);
+  border: 1px solid transparent;
+  font-size: 12px;
+  color: #f1f5f9;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: text;
+  transition: background 0.18s ease, border-color 0.18s ease, opacity 0.2s ease;
+}
+
+.task-title-box:hover {
+  background: rgba(15, 21, 36, 0.65);
+  border-color: rgba(255, 177, 66, 0.45);
+}
+
+.task-title-box.is-placeholder {
+  color: rgba(226, 232, 240, 0.78);
+  font-style: italic;
+  opacity: 0.62;
+}
+
+.task-title-box.is-placeholder:hover {
+  opacity: 0.95;
+}
+
+.task-title-input {
+  width: 100%;
+  padding: 4px 7px;
+  border-radius: 7px;
+  border: 1px solid #ffb142;
+  background: rgba(10, 14, 24, 0.94);
+  color: #fff;
+  font-size: 12px;
+  text-align: center;
+  outline: none;
+  user-select: text;
+}
+
+/* Статус / время выполнения */
+.done-time-box {
+  width: 100%;
+  padding: 3px 6px;
+  border-radius: 6px;
+  background: rgba(10, 14, 24, 0.34);
+  font-size: 11px;
+  color: #e2e8f0;
+  text-shadow: 0 1px 3px rgba(0, 0, 0, 0.9);
+  text-align: center;
+}
+
+.pumpkin-card.popped .done-time-box {
+  color: #6ee7b7;
+  background: rgba(16, 185, 129, 0.18);
+}
+
+/* --- Видео-заставка при запуске --- */
+.intro-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  background: #070910;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  opacity: 1;
+  pointer-events: auto;
+  transition: opacity 0.45s ease;
+}
+
+.intro-overlay.fade-out {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.intro-overlay.is-closed {
+  display: none !important;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.intro-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: #070910;
+}
+
+.skip-intro-btn {
+  position: absolute;
+  right: 24px;
+  bottom: 24px;
+  z-index: 101;
+  padding: 8px 16px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: rgba(11, 14, 23, 0.72);
+  color: #e2e8f0;
+  font-size: 13px;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  transition: all 0.2s ease;
+}
+
+.skip-intro-btn:hover {
+  background: rgba(255, 177, 66, 0.22);
+  border-color: rgba(255, 177, 66, 0.55);
+  color: #ffb142;
+}
+
+/* --- Статистика завершённой сессии --- */
+.summary-dialog-card {
+  max-width: 440px;
+}
+
+.summary-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 16px 0 18px;
+  text-align: left;
+}
+
+.summary-stat-item {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+  border-radius: 12px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.summary-stat-wide {
+  grid-column: 1 / -1;
+}
+
+.summary-stat-label {
+  font-size: 0.78rem;
+  color: rgba(241, 245, 249, 0.68);
+}
+
+.summary-stat-value {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #ffb142;
+  word-break: break-word;
+}
+
+@media (max-width: 480px) {
+  .summary-stats-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .summary-stat-wide {
+    grid-column: auto;
+  }
+}
+
+/* --- Игровое уведомление и прогресс-бар автообновления --- */
+.update-banner {
+  position: fixed;
+  right: 20px;
+  bottom: 18px;
+  z-index: 70;
+  width: 332px;
+  padding: 12px 14px;
+  border-radius: 16px;
+  background:
+    radial-gradient(circle at 90% 15%, rgba(255, 177, 66, 0.16), transparent 55%),
+    linear-gradient(155deg, rgba(26, 33, 52, 0.96), rgba(13, 17, 29, 0.98));
+  border: 1px solid rgba(255, 177, 66, 0.45);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  backdrop-filter: blur(8px);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.update-banner-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.update-banner-title {
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #fde68a;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.update-banner-pct {
+  font-family: 'Consolas', monospace;
+  font-size: 12px;
+  font-weight: 700;
+  color: #ffb142;
+  font-variant-numeric: tabular-nums;
+}
+
+.update-progress-track {
+  width: 100%;
+  height: 10px;
+  border-radius: 999px;
+  background: rgba(8, 11, 19, 0.85);
+  border: 1px solid rgba(255, 177, 66, 0.28);
+  overflow: hidden;
+  padding: 1px;
+}
+
+.update-progress-fill {
+  width: 0%;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ea580c, #ff9f43, #fde047);
+  box-shadow: 0 0 10px rgba(255, 159, 67, 0.65);
+  transition: width 0.25s ease;
+}
+
+.update-banner-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 2px;
+}
+
+.update-install-btn {
+  padding: 6px 12px;
+  border-radius: 9px;
+  border: none;
+  background: linear-gradient(135deg, #ffb142, #ff793f);
+  color: #16120e;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  box-shadow: 0 4px 12px rgba(255, 121, 63, 0.35);
+  transition: transform 0.18s ease;
+}
+
+.update-install-btn:hover {
+  transform: translateY(-1px);
+}
+
+.update-dismiss-btn {
+  padding: 5px 9px;
+  border-radius: 9px;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.05);
+  color: #cbd5e1;
+  font-size: 11px;
+  cursor: pointer;
+}
+
+.update-dismiss-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+}
+
+/* --- v6 additions --- */
+/* 1. Плавное скрытие верхней панели и карточек в режиме «Только лес» (H) */
+.workspace.cards-hidden .topbar {
+  opacity: 0;
+  transform: translateY(-10px);
+  pointer-events: none;
+}
+
+/* 2. Режим фокуса: приглушаем остальные карточки, когда одна запущена */
+.pumpkin-card.is-dimmed {
+  opacity: 0.36;
+  filter: saturate(0.75);
+}
+
+.pumpkin-card.is-dimmed:hover {
+  opacity: 0.88;
+  filter: saturate(1);
+}
+
+/* Активная кнопка режима фокуса в верхней панели */
+#btn-focus-mode.is-active {
+  border-color: rgba(251, 146, 60, 0.65);
+  background: rgba(249, 115, 22, 0.22);
+  color: #ffedd5;
+  box-shadow: 0 0 14px rgba(249, 115, 22, 0.25);
+}
+
+/* 3. Более воздушные карточки: спокойный заголовок по умолчанию и компактный низ с заметкой */
+.card-footer-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 22px;
+  margin-top: 2px;
+}
+
+.done-time-box.is-empty {
+  display: none;
+}
+
+.card-note-btn {
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(241, 245, 249, 0.65);
+  border-radius: 8px;
+  padding: 2px 6px;
+  font-size: 11px;
+  line-height: 1.2;
+  cursor: pointer;
+  opacity: 0.65;
+  transition: opacity 0.2s ease, background 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
+}
+
+.card-note-btn:hover,
+.card-note-btn.has-note {
+  opacity: 1;
+  border-color: rgba(251, 191, 36, 0.45);
+  background: rgba(251, 191, 36, 0.14);
+}
+
+.card-note-btn:active {
+  transform: scale(0.94);
+}
+
+.card-note-input {
+  width: 100%;
+  margin-top: 6px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  border: 1px solid rgba(251, 191, 36, 0.4);
+  background: rgba(10, 14, 24, 0.85);
+  color: #fff7ed;
+  font-size: 11.5px;
+  outline: none;
+  box-sizing: border-box;
+}
+
+.card-note-input::placeholder {
+  color: rgba(226, 232, 240, 0.45);
+}
+
+/* 4. Модальное окно раздела «Управление» */
+.controls-modal-card {
+  max-width: 640px;
+  text-align: left;
+}
+
+.controls-guide-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 10px;
+  margin-top: 14px;
+  max-height: 58vh;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.controls-guide-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 11px 12px;
+  border-radius: 12px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.controls-guide-num {
+  flex: 0 0 24px;
+  height: 24px;
+  border-radius: 999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 12px;
+  font-weight: 700;
+  color: #1f1408;
+  background: linear-gradient(135deg, #ffb142, #f97316);
+  margin-top: 1px;
+}
+
+.controls-guide-body {
+  min-width: 0;
+}
+
+.controls-guide-name {
+  font-size: 13px;
+  font-weight: 600;
+  color: #fff3dc;
+  margin-bottom: 3px;
+}
+
+.controls-guide-desc {
+  font-size: 12px;
+  line-height: 1.45;
+  color: rgba(241, 245, 249, 0.78);
+}
+
+/* 5. Скрытие 'Автосохранение включено' в шапке и всплывающая подсветка при ручном сохранении */
+#save-status {
+  display: none;
+}
+
+#btn-save.is-saved-flash {
+  border-color: rgba(74, 222, 128, 0.7);
+  background: rgba(34, 197, 94, 0.22);
+  color: #dcfce7;
+}
+
+/* 6. Фикс высоты окна настроек, чтобы кнопка «🎃 К тыквам» не уезжала за край */
+#start-overlay .modal-card,
+#start-overlay .menu-card {
+  max-height: 92vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+#panel-settings {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1 1 auto;
+}
+
+#panel-settings .settings-list {
+  overflow-y: auto;
+  max-height: 54vh;
+  padding-right: 4px;
+}
+
+#panel-settings .settings-footer-actions {
+  margin-top: 12px;
+  flex-shrink: 0;
+}
+
+/* 7. Тихий крестик удаления «×» на карточке при наведении */
+.card-delete-btn {
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(15, 23, 42, 0.75);
+  color: rgba(248, 250, 252, 0.75);
+  font-size: 13px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.18s ease, background 0.18s ease, color 0.18s ease, transform 0.15s ease;
+  z-index: 3;
+}
+
+.pumpkin-card:hover .card-delete-btn {
+  opacity: 0.78;
+  pointer-events: auto;
+}
+
+.card-delete-btn:hover {
+  opacity: 1 !important;
+  background: rgba(239, 68, 68, 0.85);
+  border-color: rgba(254, 202, 202, 0.6);
+  color: #ffffff;
+  transform: scale(1.06);
+}
+
+/* 8. Активная кнопка фильтра лопнутых тыкв и кликабельная плашка цели */
+#btn-filter-popped.is-active {
+  border-color: rgba(56, 189, 248, 0.65);
+  background: rgba(14, 165, 233, 0.22);
+  color: #e0f2fe;
+}
+
+#fire-total-minutes {
+  cursor: pointer;
+  transition: transform 0.15s ease, filter 0.2s ease, box-shadow 0.2s ease;
+}
+
+#fire-total-minutes:hover {
+  transform: translateY(-1px);
+  filter: brightness(1.08);
+}
+
+#fire-total-minutes.goal-reached {
+  box-shadow: 0 0 14px rgba(74, 222, 128, 0.45);
+  border-color: rgba(74, 222, 128, 0.65);
+}
+
+.goal-custom-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  margin-top: 12px;
+}
+
+.goal-custom-input {
+  width: 96px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  background: rgba(15, 23, 42, 0.85);
+  color: #fff7ed;
+  font-size: 14px;
+  text-align: center;
+}
+
+#chime-interval-val {
+  min-width: 52px;
+  text-align: center;
+}
+
+.confirm-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 65;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(6, 9, 16, 0.74);
+  backdrop-filter: blur(7px);
+}
+
+.confirm-card {
+  width: 390px;
+  max-width: calc(100vw - 32px);
+  padding: 22px 24px;
+  border-radius: 20px;
+  background:
+    radial-gradient(circle at 80% 10%, rgba(255, 140, 40, 0.12), transparent 55%),
+    linear-gradient(160deg, rgba(24, 30, 48, 0.98), rgba(11, 15, 25, 0.99));
+  border: 1px solid rgba(255, 159, 67, 0.36);
+  box-shadow: 0 24px 56px rgba(0, 0, 0, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+  text-align: center;
+}
+
+.pumpkin-menu-wrap {
+  position: relative;
+  z-index: 90;
+}
+
+.pumpkin-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  min-width: 205px;
+  padding: 6px;
+  border-radius: 12px;
+  background: rgba(15, 20, 34, 0.98);
+  border: 1px solid rgba(255, 177, 66, 0.42);
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.72);
+  backdrop-filter: blur(8px);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  z-index: 95;
+}
+
+.popover-item {
+  width: 100%;
+  text-align: left;
+  padding: 8px 11px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: rgba(255, 255, 255, 0.04);
+  color: #f8fafc;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.14s ease, border-color 0.14s ease;
+}
+
+.popover-item:hover:not(:disabled) {
+  background: rgba(255, 138, 43, 0.2);
+  border-color: rgba(255, 138, 43, 0.45);
+}
+
+.popover-item:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.popover-item.is-active {
+  background: rgba(255, 138, 43, 0.26);
+  border-color: rgba(255, 138, 43, 0.65);
+  color: #ffe2bd;
+}
+
+.goal-reached-card {
+  max-width: 410px;
+}
+
+.goal-reached-icon {
+  font-size: 30px;
+  line-height: 1.1;
+  margin-bottom: 6px;
+}
+
+#btn-exit {
+  display: none;
+}
+
+
+/* --- Усиленное сияние луны --- */
+.moon {
+  position: absolute;
+  top: 10px;
+  right: 65px;
+  width: 190px;
+  height: 190px;
+  border-radius: 50%;
+  pointer-events: none;
+  z-index: 4;
+  background: radial-gradient(
+    circle,
+    rgba(255, 246, 204, 0.58) 0%,
+    rgba(248, 212, 122, 0.28) 40%,
+    rgba(245, 208, 118, 0.08) 64%,
+    transparent 76%
+  );
+  filter: blur(4px);
+  animation: moonGlowCycle 7s ease-in-out infinite;
+}
+
+/* --- Хаотичные капли дождя: прилипают и стекают по экрану --- */
+.rain-drops-layer {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 25;
+  overflow: hidden;
+}
+
+.rain-streak {
+  position: fixed;
+  top: -120px;
+  width: var(--streak-w, 1.5px);
+  height: var(--streak-h, 75px);
+  border-radius: 999px;
+  background: linear-gradient(
+    to bottom,
+    transparent,
+    rgba(214, 236, 255, var(--streak-alpha, 0.16)),
+    transparent
+  );
+  transform: rotate(9deg);
+  pointer-events: none;
+  animation: rainStreakFall var(--streak-dur, 1.1s) linear var(--streak-delay, 0s) infinite;
+}
+
+@keyframes rainStreakFall {
+  0% {
+    transform: translate3d(0, -140px, 0) rotate(9deg);
+  }
+  100% {
+    transform: translate3d(-24px, calc(100vh + 160px), 0) rotate(9deg);
+  }
+}
+
+.rain-clung-drop {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--drop-w, 7px);
+  height: var(--drop-h, 9px);
+  border-radius: 52% 48% 46% 54% / 44% 42% 58% 56%;
+  background:
+    radial-gradient(
+      circle at 30% 26%,
+      rgba(255, 255, 255, 0.95) 0%,
+      rgba(224, 242, 254, 0.48) 38%,
+      rgba(125, 211, 252, 0.14) 72%,
+      rgba(186, 230, 253, 0.28) 100%
+    );
+  border: 1px solid rgba(240, 249, 255, 0.52);
+  box-shadow:
+    inset -1px -1px 3px rgba(15, 23, 42, 0.35),
+    inset 1px 1px 2px rgba(255, 255, 255, 0.72),
+    0 2px 6px rgba(2, 6, 16, 0.32);
+  opacity: 0;
+  will-change: transform, opacity;
+  transition: opacity 0.2s ease, border-radius 0.22s ease;
+}
+
+.rain-clung-drop.is-clinging {
+  opacity: var(--drop-alpha, 0.68);
+}
+
+.rain-clung-drop.is-sliding {
+  opacity: var(--drop-alpha, 0.85);
+  border-radius: 44% 44% 58% 58% / 24% 24% 76% 76%;
+}
+
+.rain-clung-drop.is-sliding::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  width: calc(var(--drop-w, 7px) * 0.34);
+  height: var(--trail-len, 34px);
+  transform: translateX(-50%);
+  border-radius: 999px;
+  background: linear-gradient(
+    to top,
+    rgba(224, 242, 254, 0.46),
+    rgba(186, 230, 253, 0.14) 68%,
+    transparent
+  );
+  pointer-events: none;
+}
+
+#rain-power-slider {
+  accent-color: #7dd3fc;
+}
+
+#update-check-status {
+  color: #93c5fd;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+
+/* --- Кастомные ползунки и фикс вёрстки настроек --- */
+.settings-list,
+#panel-settings .settings-list {
+  overflow-x: hidden;
+  padding-right: 4px;
+}
+
+.setting-row {
+  min-width: 0;
+}
+
+.setting-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.setting-slider-controls,
+.music-controls,
+.custom-bg-actions {
+  flex-shrink: 0;
+}
+
+.setting-action-btn {
+  flex-shrink: 0;
+}
+
+input[type="range"] {
+  --slider-fill: #ff9f43;
+  --slider-glow: rgba(255, 159, 67, 0.42);
+  --thumb-border: #fff3c4;
+  -webkit-appearance: none;
+  appearance: none;
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.55);
+  cursor: pointer;
+  outline: none;
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 28%, #fff7db 0%, var(--slider-fill) 58%, #b45309 100%);
+  border: 1.5px solid var(--thumb-border);
+  box-shadow: 0 0 10px var(--slider-glow), 0 2px 6px rgba(0, 0, 0, 0.65);
+  cursor: grab;
+  transition: transform 0.15s ease, box-shadow 0.2s ease;
+}
+
+input[type="range"]::-webkit-slider-thumb:hover {
+  transform: scale(1.15);
+}
+
+input[type="range"]::-moz-range-track {
+  height: 7px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.12);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+input[type="range"]::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 32% 28%, #fff7db 0%, var(--slider-fill) 58%, #b45309 100%);
+  border: 1.5px solid var(--thumb-border);
+  box-shadow: 0 0 10px var(--slider-glow), 0 2px 6px rgba(0, 0, 0, 0.65);
+  cursor: grab;
+}
+
+#pop-power-slider {
+  width: 108px;
+  --slider-fill: #ff793f;
+  --slider-glow: rgba(255, 121, 63, 0.48);
+}
+
+#rain-power-slider {
+  width: 108px;
+  --slider-fill: #7dd3fc;
+  --slider-glow: rgba(125, 211, 252, 0.48);
+  --thumb-border: #e0f2fe;
+}
+
+#mist-power-slider {
+  width: 108px;
+  --slider-fill: #93c5fd;
+  --slider-glow: rgba(147, 197, 253, 0.42);
+  --thumb-border: #eff6ff;
+}
+
+#menu-music-slider,
+.mini-slider {
+  width: 92px;
+  --slider-fill: #ffb142;
+  --slider-glow: rgba(255, 177, 66, 0.42);
+}
+
+#pumpkin-slider,
+.count-slider {
+  width: 100%;
+  --slider-fill: #ff9f43;
+  --slider-glow: rgba(255, 159, 67, 0.45);
+}
+
+/* --- Доводка строки автообновления и тёмный скроллбар настроек --- */
+#panel-settings .settings-list {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 177, 66, 0.38) rgba(10, 14, 24, 0.5);
+}
+
+#btn-check-update {
+  padding: 4px 8px;
+  font-size: 10.5px;
+  margin-right: 2px;
+}
+/* --- v1.1.3: громкость дождя и свечение плашки цели --- */
+#rain-volume-slider {
+  width: 92px;
+  --slider-fill: #38bdf8;
+  --slider-glow: rgba(56, 189, 248, 0.45);
+  --thumb-border: #e0f2fe;
+}
+
+@keyframes goalChipGlowPulse {
+  0%, 100% {
+    box-shadow:
+      0 0 14px rgba(255, 165, 38, 0.72),
+      0 0 28px rgba(255, 125, 10, 0.45),
+      inset 0 0 10px rgba(255, 224, 140, 0.35);
+    border-color: rgba(255, 198, 70, 0.92);
+  }
+  50% {
+    box-shadow:
+      0 0 22px rgba(255, 184, 56, 0.98),
+      0 0 42px rgba(255, 130, 0, 0.72),
+      inset 0 0 14px rgba(255, 238, 175, 0.55);
+    border-color: rgba(254, 240, 138, 1);
+  }
+}
+
+@keyframes pumpkyGoalPulse {
+  0%, 100% {
+    transform: scale(1);
+    box-shadow: 0 0 0 0 rgba(255, 159, 67, 0.45);
+  }
+  50% {
+    transform: scale(1.02);
+    box-shadow: 0 0 14px 3px rgba(255, 159, 67, 0.25);
+  }
+}
+
+.goal-pill.pulse,
+.goal-badge.pulse,
+[data-goal-active="true"] {
+  animation: pumpkyGoalPulse 2.2s ease-in-out infinite;
+}
+
+.sound-menu-wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.goal-chip-enhanced {
+  position: relative;
+  overflow: hidden;
+  transition: box-shadow 0.35s ease, border-color 0.35s ease;
+}
+
+.goal-chip-enhanced.has-goal-bar.is-goal-near {
+  box-shadow: 0 0 14px rgba(251, 146, 60, 0.35);
+}
+
+.goal-chip-enhanced.has-goal-bar.is-goal-complete {
+  box-shadow: 0 0 18px rgba(74, 222, 128, 0.42);
+}
+
+.goal-chip-label {
+  position: relative;
+  z-index: 1;
+}
+
+.goal-chip-progress-track {
+  display: none;
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 3px;
+  background: rgba(255, 255, 255, 0.12);
+  pointer-events: none;
+}
+
+.goal-chip-enhanced.has-goal-bar .goal-chip-progress-track {
+  display: block;
+}
+
+.goal-chip-progress-fill {
+  display: block;
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, #f97316, #fbbf24);
+  transition: width 0.35s ease, background 0.35s ease;
+}
+
+.goal-chip-enhanced.is-goal-complete .goal-chip-progress-fill {
+  background: linear-gradient(90deg, #22c55e, #a3e635);
+}
+
+.stats-modal-card {
+  max-width: 520px;
+}
+
+.stats-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin: 12px 0;
+}
+
+.stats-kpi-box {
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+.stats-kpi-label {
+  font-size: 12px;
+  opacity: 0.75;
+}
+
+.stats-kpi-val {
+  font-size: 18px;
+  font-weight: 700;
+  margin-top: 2px;
+}
+
+.stats-meta-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.stats-meta-pill {
+  font-size: 12px;
+  padding: 6px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.stats-history-list {
+  max-height: 220px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 14px;
+}
+
+.stats-row-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  font-size: 13px;
+}
+
+.stats-row-sub {
+  font-size: 11px;
+  opacity: 0.7;
+  margin-top: 2px;
+}
+
+.stats-row-right {
+  text-align: right;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.stats-empty {
+  font-size: 13px;
+  opacity: 0.7;
+  padding: 12px 0;
+}
+
+#fire-total-minutes.is-goal-active {
+  color: #fffbeb;
+  background: linear-gradient(135deg, rgba(180, 83, 9, 0.72), rgba(234, 88, 12, 0.42));
+  border-color: rgba(251, 191, 36, 0.85);
+  box-shadow:
+    0 0 12px rgba(251, 146, 60, 0.55),
+    0 0 24px rgba(234, 88, 12, 0.32),
+    inset 0 0 8px rgba(254, 240, 138, 0.25);
+  animation: none;
+}
+
+#fire-total-minutes.is-goal-active.is-goal-half {
+  color: #ffffff;
+  background: linear-gradient(135deg, rgba(234, 88, 12, 0.85), rgba(245, 158, 11, 0.52));
+  border-color: rgba(253, 224, 71, 0.95);
+  box-shadow:
+    0 0 18px rgba(251, 191, 36, 0.82),
+    0 0 34px rgba(249, 115, 22, 0.55),
+    inset 0 0 10px rgba(254, 249, 195, 0.42);
+  animation: none;
+}
+
+#fire-total-minutes.is-goal-done,
+#fire-total-minutes.goal-reached {
+  color: #ecfdf5;
+  background: linear-gradient(135deg, rgba(21, 128, 61, 0.85), rgba(34, 197, 94, 0.48));
+  border-color: rgba(74, 222, 128, 0.98);
+  box-shadow:
+    0 0 20px rgba(74, 222, 128, 0.85),
+    0 0 38px rgba(34, 197, 94, 0.55),
+    inset 0 0 10px rgba(187, 247, 208, 0.45);
+  animation: none;
+}
