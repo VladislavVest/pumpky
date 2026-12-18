@@ -8,5 +8,6 @@ contextBridge.exposeInMainWorld('pumpkyAPI', {
     return () => ipcRenderer.removeListener('pumpky-update-status', listener);
   },
   installUpdateNow: () => ipcRenderer.send('install-update-now'),
-  checkForUpdates: () => ipcRenderer.invoke('pumpky:check-for-updates')
+  checkForUpdates: () => ipcRenderer.invoke('pumpky:check-for-updates'),
+  openSupportPage: () => ipcRenderer.send('pumpky:open-support-page')
 });

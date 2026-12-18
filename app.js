@@ -1,4 +1,4 @@
-const APP_VERSION = '1.2.7';
+const APP_VERSION = '1.3.1';
 
 const introOverlay = document.getElementById('intro-overlay');
 const introVideo = document.getElementById('intro-video');
@@ -275,6 +275,8 @@ const I18N = {
     openControlsBtn: '🎮 Управление',
     settingAbout: 'Информация',
     openAboutBtn: '📜 О программе',
+    settingSupport: 'Поддержать автора',
+    supportBtn: '🧡 Boosty',
     aboutBack: '← Вернуться',
     aboutDesc: 'Программа построена на технике «помидоро»: работаешь короткими фокусированными подходами без отвлечений, а затем делаешь паузу, чтобы держать темп и не выгореть.',
     settingExit: 'Завершение работы',
@@ -405,6 +407,8 @@ const I18N = {
     openControlsBtn: '🎮 Controls',
     settingAbout: 'Info',
     openAboutBtn: '📜 About',
+    settingSupport: 'Support the author',
+    supportBtn: '🧡 Boosty',
     aboutBack: '← Back',
     aboutDesc: 'Built around the Pomodoro technique: work in short focused sprints without distractions, then take a break to stay sharp without burning out.',
     settingExit: 'Exit application',
@@ -1610,6 +1614,8 @@ const chimeIntervalValEl = document.getElementById('chime-interval-val');
 const btnChimeIntervalPlus = document.getElementById('btn-chime-interval-plus');
 const btnOpenControls = document.getElementById('btn-open-controls');
 const btnOpenAbout = document.getElementById('btn-open-about');
+const settingSupportLabelEl = document.getElementById('setting-support-label');
+const btnSupportAuthor = document.getElementById('btn-support-author');
 const btnMenuExit = document.getElementById('btn-menu-exit');
 const btnSettingsToPumpkins = document.getElementById('btn-settings-to-pumpkins');
 
@@ -2412,6 +2418,8 @@ function applyLanguageUI() {
   if (btnOpenControls) btnOpenControls.textContent = t('openControlsBtn');
   if (settingAboutLabelEl) settingAboutLabelEl.textContent = t('settingAbout');
   if (btnOpenAbout) btnOpenAbout.textContent = t('openAboutBtn');
+  if (settingSupportLabelEl) settingSupportLabelEl.textContent = t('settingSupport');
+  if (btnSupportAuthor) btnSupportAuthor.textContent = t('supportBtn');
   if (aboutModalText) aboutModalText.textContent = `${t('aboutDesc')} (v${APP_VERSION})`;
   if (btnAboutBack) btnAboutBack.textContent = t('aboutBack');
   if (settingExitLabelEl) settingExitLabelEl.textContent = t('settingExit');
@@ -3313,6 +3321,14 @@ if (btnResetDefaults) {
   btnResetDefaults.addEventListener('click', () => {
     playButtonClick();
     resetAllSettingsToDefault();
+  });
+}
+
+if (btnSupportAuthor) {
+  btnSupportAuthor.addEventListener('click', () => {
+    if (window.pumpkyAPI && window.pumpkyAPI.openSupportPage) {
+      window.pumpkyAPI.openSupportPage();
+    }
   });
 }
 

@@ -1,4 +1,6 @@
-const { app, BrowserWindow, ipcMain } = require('electron');
+const { app, BrowserWindow, ipcMain, shell } = require('electron');
+
+const SUPPORT_URL = 'https://boosty.to/vestimo/donate';
 const { autoUpdater } = require('electron-updater');
 const path = require('path');
 const fs = require('fs');
@@ -116,6 +118,10 @@ ipcMain.on('install-update-now', () => {
     app.removeAllListeners('window-all-closed');
     autoUpdater.quitAndInstall(false, true);
   });
+});
+
+ipcMain.on('pumpky:open-support-page', () => {
+  shell.openExternal(SUPPORT_URL);
 });
 
 ipcMain.on('quit-app', () => {
