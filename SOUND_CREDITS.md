@@ -1,6 +1,17 @@
 # Звуки
 
-Звуки (лопанье, сова, ворон, таймер, рост, ветер) принадлежат Vestimo Studio.
+Из библиотеки [SoundDino](https://sounddino.com/), бесплатно, в том числе для коммерческих приложений, указывать автора не обязательно:
+
+- `alarm.mp3`: «Crow screaming sound effect 3».
+- `crow.wav`: «Creepy cry of ravens».
+- `OWL.wav`: «Sound10» (раздел Owl).
+- `wind.mp3`: «single howling wind».
+- `wind2.wav`: «wind single short soft».
+- `thunder/1.wav`: «A bright flash of lightning from an approaching thunderstorm».
+- `thunder/2.mp3`: «Thunder (single hit)».
+- `thunder/3.wav`: «Thunder Strike».
+
+`tomato/1.mp3`…`tomato/7.mp3` (лопанье) и `gr-up.wav` (рост): скачаны с сайта бесплатных звуков, названия в файлах не сохранились.
 
 `intro.wav` (заставка): фрагмент «Autumn, fall background», Pixabay, [Pixabay Content License](https://pixabay.com/service/license-summary/).
 
