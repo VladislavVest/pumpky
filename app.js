@@ -1,4 +1,4 @@
-const APP_VERSION = '1.2.7';
+const APP_VERSION = '1.3.2';
 
 const introOverlay = document.getElementById('intro-overlay');
 const introVideo = document.getElementById('intro-video');
@@ -22,20 +22,121 @@ const GOAL_PAUSED_KEY = 'pumpky_goal_paused_v1';
 const GOAL_ELAPSED_KEY = 'pumpky_goal_elapsed_sec_v1';
 const GOAL_LAST_TICK_KEY = 'pumpky_goal_last_tick_v1';
 const HIDE_POPPED_KEY = 'pumpky_hide_popped_v1';
+// Новые ключи v1.3.0 (старые ключи выше не менялись — сохранения совместимы)
+const MUSIC_ENABLED_KEY = 'pumpky_music_enabled_v1';
+const MASTER_MUTE_KEY = 'pumpky_master_mute_v1';
+const MASTER_VOL_KEY = 'pumpky_master_volume_v1';
+const FUN_KEY = 'pumpky_fun_v1';
+const GOLDEN_COUNT_KEY = 'pumpky_golden_count_v1';
+const LEGACY_MUTED_PREV_RAIN_KEY = 'pumpky_muted_prev_rain_v1';
 
-// Список треков в Sourses/sound/ — можно легко пополнять новыми объектами
+// --- Фишки: все переключатели в одном месте (вкладки настроек «Лес», «Тыквы», «Фокус») ---
+const FUN_DEFAULTS = {
+  signalsIgnoreMute: true,
+  dayNight: true,
+  moonPhase: true,
+  seasonal: true,
+  snowPile: true,
+  mistMouse: true,
+  crowPerch: true,
+  bats: true,
+  cat: true,
+  boo: true,
+  growPumpkin: true,
+  stains: true,
+  golden: true,
+  combo: true,
+  pomodoro: false,
+  pomodoroWork: 25,
+  pomodoroBreak: 5,
+  notifications: true,
+  achievements: true,
+  streak: true
+};
+
+function loadFunSettings() {
+  let parsed = {};
+  try {
+    parsed = JSON.parse(localStorage.getItem(FUN_KEY) || '{}') || {};
+  } catch (_) {
+    parsed = {};
+  }
+  const result = { ...FUN_DEFAULTS };
+  Object.keys(FUN_DEFAULTS).forEach((k) => {
+    if (typeof parsed[k] === typeof FUN_DEFAULTS[k]) result[k] = parsed[k];
+  });
+  return result;
+}
+
+let funSettings = loadFunSettings();
+
+function getFun(key) {
+  return funSettings[key];
+}
+
+function setFun(key, value) {
+  if (!(key in FUN_DEFAULTS)) return;
+  funSettings[key] = value;
+  try {
+    localStorage.setItem(FUN_KEY, JSON.stringify(funSettings));
+  } catch (_) { }
+  window.dispatchEvent(new CustomEvent('pumpky:fun-changed', { detail: { key, value } }));
+}
+
+function resetFunSettings() {
+  funSettings = { ...FUN_DEFAULTS };
+  localStorage.removeItem(FUN_KEY);
+  window.dispatchEvent(new CustomEvent('pumpky:fun-changed', { detail: { key: '*', value: null } }));
+}
+
+window.PumpkyFun = { get: getFun, set: setFun, reset: resetFunSettings, defaults: FUN_DEFAULTS };
+
+function emitPumpky(name, detail) {
+  try {
+    window.dispatchEvent(new CustomEvent(`pumpky:${name}`, { detail: detail || {} }));
+  } catch (_) { }
+}
+
+// Сезон по календарю: winter / spring / summer / autumn
+function getSeason(date = new Date()) {
+  const m = date.getMonth();
+  if (m === 11 || m <= 1) return 'winter';
+  if (m <= 4) return 'spring';
+  if (m <= 7) return 'summer';
+  return 'autumn';
+}
+
+// Список треков в Sources/sound/ — можно легко пополнять новыми объектами
 const MUSIC_TRACKS = [
   {
-    id: 'main-d',
-    src: 'Sourses/sound/main-d.mp3',
-    ru: 'Главная тема',
-    en: 'Main Theme'
+    id: 'darkness',
+    src: 'Sources/sound/darkness.mp3',
+    ru: 'A Darkness Opus',
+    en: 'A Darkness Opus'
   },
   {
-    id: 'main-witch',
-    src: 'Sourses/sound/main-witch.mp3',
-    ru: 'Ведьмин лес в долине мхов',
-    en: 'Witch Forest in the Moss Valley'
+    id: 'forest',
+    src: 'Sources/sound/forest.mp3',
+    ru: 'Dark Forest Theme',
+    en: 'Dark Forest Theme'
+  },
+  {
+    id: 'osare',
+    src: 'Sources/sound/osare.mp3',
+    ru: 'Osare Unrest',
+    en: 'Osare Unrest'
+  },
+  {
+    id: 'woods',
+    src: 'Sources/sound/woods.mp3',
+    ru: 'The Dark Woods',
+    en: 'The Dark Woods'
+  },
+  {
+    id: 'nightfall',
+    src: 'Sources/sound/nightfall.mp3',
+    ru: 'Nightfall',
+    en: 'Nightfall'
   }
 ];
 
@@ -275,7 +376,12 @@ const I18N = {
     openControlsBtn: '🎮 Управление',
     settingAbout: 'Информация',
     openAboutBtn: '📜 О программе',
+    settingSupport: 'Поддержать автора',
+    supportBtn: '🧡 Boosty',
+    catSupportHint: 'Поддержи автора 🧡',
     aboutBack: '← Вернуться',
+    copyrightNotice: '© 2026 Vestimo Studio. Все права защищены. Программу можно бесплатно скачивать и использовать. Копировать, изменять, продавать и распространять её без письменного разрешения автора нельзя.',
+    musicCredits: 'Музыка: «A Darkness Opus», Alexandr Zhelanov, OGA-BY 3.0; «Dark Forest Theme», cynicmusic (The Cynic Project), CC0 1.0; «Osare Unrest Theme», Augmentality (Brandon Morris), OGA-BY 3.0; «RPG Ambient 4 (The Dark Woods)», HitCtrl, CC BY 3.0; «Nightfall», Scott Buckley, CC BY 4.0. Файлы пережаты, громкость выровнена. Ссылки на авторов и лицензии: файл SOUND_CREDITS.md на GitHub.',
     aboutDesc: 'Программа построена на технике «помидоро»: работаешь короткими фокусированными подходами без отвлечений, а затем делаешь паузу, чтобы держать темп и не выгореть.',
     settingExit: 'Завершение работы',
     backToPumpkins: '🎃 К тыквам',
@@ -351,17 +457,109 @@ const I18N = {
     replantTitle: 'Нажми, чтобы посадить тыкву заново',
     timerTitle: 'Нажми для запуска или паузы таймера',
     deleteTitle: 'Удалить тыкву',
+    funOn: '✓ ВКЛ',
+    funOff: '✕ ВЫКЛ',
+    stabSound: '🔊 Звук',
+    stabForest: '🌲 Лес',
+    stabPumpkins: '🎃 Тыквы',
+    stabFocus: '⏱ Фокус',
+    stabSystem: '⚙ Система',
+    settingMasterVol: 'Общая громкость',
+    settingMasterMute: 'Выключить все звуки',
+    settingSignals: 'Сигналы (ворон, сова, таймер) даже без звука',
+    settingLightning: 'Частота молний',
+    settingThunderVol: 'Громкость грома',
+    lightningOff: 'ВЫКЛ',
+    funDayNight: 'Смена дня и ночи (по часам)',
+    funMoonPhase: 'Фаза луны (по календарю)',
+    funSeasonal: 'Времена года (снег, лепестки)',
+    funSnowPile: 'Сугробы (зажми ЛКМ — расчистить)',
+    funMistMouse: 'Туман расходится от мыши',
+    funCrowPerch: 'Ворон на камне (клик — облетит лес)',
+    funBats: 'Летучие мыши при победе',
+    funCat: 'Котик гуляет по поляне',
+    funBoo: 'Пасхалки',
+    funGrow: 'Тыква растёт во время работы',
+    funStains: 'Пятна от брызг остаются',
+    funGolden: 'Золотые тыквы (шанс 1 к 50)',
+    funCombo: 'Комбо при быстром лопании',
+    funPomodoro: 'Режим помидоро (авто-перерыв)',
+    funPomodoroWork: 'Работа, мин',
+    funPomodoroBreak: 'Перерыв, мин',
+    funNotifications: 'Уведомления Windows',
+    funAchievements: 'Достижения',
+    funStreak: 'Серия дней подряд',
+    settingExport: 'Сохранение в файл',
+    exportBtn: '📤 Экспорт',
+    importBtn: '📥 Импорт',
+    importDone: 'Готово, перезапуск…',
+    importError: 'Не тот файл',
+    confirmAgain: 'Точно? Ещё раз',
+    replantConfirm: 'Нажми ещё раз — посадить заново (время обнулится)',
+    soundMenuOn: 'Звук ▾',
+    soundMenuOff: 'Без звука ▾',
+    soundMenuSfx: 'Эффекты ▾',
+    muteAll: '🔇 Выкл все звуки',
+    unmuteAll: '🔊 Вкл все звуки',
+    onlySfx: '🔔 Только эффекты',
+    musicAndSfx: '🎵 Музыка + эффекты',
+    updateLater: 'Позже',
+    updateInstall: 'Обновить и перезапустить',
+    updateTitle: '🎃 Обновление',
+    updateFound: (v) => `🎃 Найдено обновление${v ? ` v${v}` : ''}...`,
+    updateDownloading: '🎃 Скачиваем обновление...',
+    updateReady: (v) => `🎃 Обновление${v ? ` v${v}` : ''} готово!`,
+    statsTitle: '📊 Статистика',
+    statsSub: 'Сессия, сегодня, неделя и достижения.',
+    statsSessionDone: 'Тыквы (сессия)',
+    statsSessionTime: 'Фокус (сессия)',
+    statsGoal: 'Цель',
+    statsGoalNone: 'Не задана',
+    statsToday: 'Сегодня',
+    statsWeek: 'Последние 7 дней (мин)',
+    statsStreak: 'Серия',
+    statsAllDone: 'Всего тыкв',
+    statsAllMinutes: 'Всего минут',
+    statsFavTrack: 'Любимый трек',
+    statsFavSkin: 'Любимый скин',
+    statsGolden: 'Золотых тыкв',
+    statsAchievements: 'Достижения',
+    statsClear: '🗑 Сбросить историю',
+    statsClose: 'Закрыть',
+    daysUnit: 'дн.',
+    pumpkinsShort: 'тыкв',
+    weekdays: ['Вс', 'Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб'],
+    breakTitle: '☕ Перерыв',
+    breakSkip: 'Пропустить',
+    pomodoroWorkDone: '🍅 Помидор готов! Время перерыва.',
+    pomodoroBreakDone: '☕ Перерыв окончен, возвращаемся к тыквам.',
+    alarmDoneNotify: '⏱ Таймер закончился',
+    goalNotify: (m) => `🦉 Цель ${m} мин достигнута!`,
+    streakChip: (n) => `📅 ${n} дн.`,
+    achUnlocked: 'Достижение!',
+    goldenToast: '✨ Золотая тыква!',
+    achievements: {
+      first_pop: ['Первая тыква', 'Лопни первую тыкву'],
+      ten_today: ['Урожайный день', '10 тыкв за один день'],
+      hour_nonstop: ['Час без перерыва', 'Таймер тыквы идёт 60 минут подряд'],
+      night_shift: ['Ночная смена', 'Лопни тыкву с полуночи до 5 утра'],
+      marathon: ['Ведьмин марафон', 'Лопни все 36 тыкв в одной сессии'],
+      golden: ['Золотоискатель', 'Лопни золотую тыкву'],
+      streak7: ['Неделя в лесу', '7 дней подряд с тыквами'],
+      combo: ['Комбо x3', 'Лопни 3 тыквы подряд, каждую не позже 10 секунд'],
+      ghost: ['Кто здесь?', 'Найди пасхалку']
+    },
     controlsItems: [
-      { name: 'Таймер на карточке', desc: 'Клик по таймеру (▶/⏸) запускает или ставит на паузу отсчёт задачи. В сессии может быть от 1 до 36 тыкв.' },
-      { name: 'Лопанье и удаление (×)', desc: 'Клик по тыкве лопает её с брызгами и фиксирует время; повторный клик сажает заново. Крестик × удаляет карточку, если тыкв больше одной.' },
+      { name: 'Таймер на карточке', desc: 'Клик по таймеру (▶/⏸) запускает или ставит на паузу отсчёт задачи. Можно запускать несколько тыкв одновременно. В сессии от 1 до 36 тыкв.' },
+      { name: 'Лопанье и удаление (×)', desc: 'Клик по тыкве лопает её с брызгами и фиксирует время. Чтобы посадить лопнутую заново, кликни по ней дважды (время обнулится). Крестик × удаляет карточку, если тыкв больше одной.' },
       { name: 'Название и порядок', desc: 'Клик по названию меняет текст задачи; перетаскивание карточки меняет тыквы местами.' },
       { name: 'Кнопка «🎃 Тыква ▾»', desc: 'Открывает меню: «+ Тыква», «− Тыква» и «Скрыть / Показать лопнутые».' },
-      { name: 'Цель и дозор ворона (🔥)', desc: 'Клик по плашке 🔥 открывает цель в минутах (30 / 60 / 90 / 120 или своё число), а также включение/выключение и интервал дозора ворона (crow.wav) по наработанному времени. При достижении цели звучит OWL.wav и открывается окно выбора.' },
-      { name: 'Режим фокуса и лес (H)', desc: '«🎯 Фокус» приглушает остальные карточки во время работы. Клавиша H или «🌲 Фон» в настройках скрывает интерфейс для просмотра леса.' },
-      { name: 'Горячие клавиши (Space, F, T)', desc: 'Пробел (Space) ставит на паузу активную тыкву или запускает таймер; F переключает режим «Фокус»; T открывает или закрывает «Таймер»; H скрывает интерфейс для просмотра леса.' },
-      {
-        name: 'Прогресс цели и статистика (📊)', desc: 'В плашке цели (🔥) отображается полоска выполнения и усиливается свечение по мере приближения к цели. Кнопка «📊 Статы» открывает журнал завершённых сессий: минуты за сегодня, тыквы за 7 дней, частый трек и скин.'
-      }
+      { name: 'Цель и дозор ворона (🔥)', desc: 'Клик по плашке 🔥 задаёт цель в минутах. Цель считает реальное время с момента, как её выставили. Дозор ворона каркает каждые N минут. При достижении цели звучит сова. Сигналы звучат даже в режиме «без звука» (это можно выключить во вкладке «Звук»).' },
+      { name: 'Звук ▾', desc: '«Выкл все звуки» глушит музыку, эффекты, дождь и гром, но не меняет твои настройки: при включении всё вернётся как было.' },
+      { name: 'Таймер (T) и помидоро', desc: 'Клавиша T открывает таймер обратного отсчёта. В режиме помидоро (вкладка «Фокус») после N минут работы тыквы встают на паузу и начинается перерыв.' },
+      { name: 'Горячие клавиши', desc: 'Space — пауза/запуск активной тыквы; F — режим «Фокус»; T — таймер; H — спрятать интерфейс и смотреть на лес; Esc — закрыть окно.' },
+      { name: 'Статистика (📊)', desc: 'Сегодня, график за 7 дней, серия дней подряд, любимый трек и скин, золотые тыквы и достижения. Всё хранится только на твоём компьютере.' },
+      { name: 'Фишки', desc: 'Золотые тыквы, комбо, растущие тыквы, котик, летучие мыши, ворон на камне, смена дня и ночи, фаза луны и времена года. Всё включается и выключается в настройках. А ещё в лесу есть пасхалка 👻' }
     ]
   },
   en: {
@@ -405,7 +603,12 @@ const I18N = {
     openControlsBtn: '🎮 Controls',
     settingAbout: 'Info',
     openAboutBtn: '📜 About',
+    settingSupport: 'Support the author',
+    supportBtn: '🧡 Boosty',
+    catSupportHint: 'Support the author 🧡',
     aboutBack: '← Back',
+    copyrightNotice: '© 2026 Vestimo Studio. All rights reserved. You may download and use this program for free. Copying, modifying, selling or redistributing it without the author’s written permission is not allowed.',
+    musicCredits: 'Music: «A Darkness Opus», Alexandr Zhelanov, OGA-BY 3.0; «Dark Forest Theme», cynicmusic (The Cynic Project), CC0 1.0; «Osare Unrest Theme», Augmentality (Brandon Morris), OGA-BY 3.0; «RPG Ambient 4 (The Dark Woods)», HitCtrl, CC BY 3.0; «Nightfall», Scott Buckley, CC BY 4.0. Files re-encoded, volume levelled. Links to authors and licenses: SOUND_CREDITS.md on GitHub.',
     aboutDesc: 'Built around the Pomodoro technique: work in short focused sprints without distractions, then take a break to stay sharp without burning out.',
     settingExit: 'Exit application',
     backToPumpkins: '🎃 To pumpkins',
@@ -481,17 +684,109 @@ const I18N = {
     replantTitle: 'Click to plant a fresh pumpkin',
     timerTitle: 'Click to start or pause timer',
     deleteTitle: 'Delete pumpkin',
+    funOn: '✓ ON',
+    funOff: '✕ OFF',
+    stabSound: '🔊 Sound',
+    stabForest: '🌲 Forest',
+    stabPumpkins: '🎃 Pumpkins',
+    stabFocus: '⏱ Focus',
+    stabSystem: '⚙ System',
+    settingMasterVol: 'Master volume',
+    settingMasterMute: 'Mute everything',
+    settingSignals: 'Signals (crow, owl, timer) even when muted',
+    settingLightning: 'Lightning frequency',
+    settingThunderVol: 'Thunder volume',
+    lightningOff: 'OFF',
+    funDayNight: 'Day & night cycle (clock)',
+    funMoonPhase: 'Moon phase (calendar)',
+    funSeasonal: 'Seasons (snow, petals)',
+    funSnowPile: 'Snowdrifts (hold LMB to clear)',
+    funMistMouse: 'Mist parts around the mouse',
+    funCrowPerch: 'Crow on a rock (click — it flies around)',
+    funBats: 'Bats on victory',
+    funCat: 'Cat strolls in the garden',
+    funBoo: 'Easter eggs',
+    funGrow: 'Pumpkin grows while you work',
+    funStains: 'Splat stains stay',
+    funGolden: 'Golden pumpkins (1 in 50)',
+    funCombo: 'Combo for fast pops',
+    funPomodoro: 'Pomodoro mode (auto break)',
+    funPomodoroWork: 'Work, min',
+    funPomodoroBreak: 'Break, min',
+    funNotifications: 'Windows notifications',
+    funAchievements: 'Achievements',
+    funStreak: 'Daily streak',
+    settingExport: 'Save to file',
+    exportBtn: '📤 Export',
+    importBtn: '📥 Import',
+    importDone: 'Done, restarting…',
+    importError: 'Wrong file',
+    confirmAgain: 'Sure? Click again',
+    replantConfirm: 'Click again to replant (time resets)',
+    soundMenuOn: 'Sound ▾',
+    soundMenuOff: 'Muted ▾',
+    soundMenuSfx: 'SFX ▾',
+    muteAll: '🔇 Mute all',
+    unmuteAll: '🔊 Unmute all',
+    onlySfx: '🔔 SFX only',
+    musicAndSfx: '🎵 Music + SFX',
+    updateLater: 'Later',
+    updateInstall: 'Update & restart',
+    updateTitle: '🎃 Update',
+    updateFound: (v) => `🎃 Found update${v ? ` v${v}` : ''}...`,
+    updateDownloading: '🎃 Gathering pumpkins (downloading)...',
+    updateReady: (v) => `🎃 Ready to install${v ? ` v${v}` : ''}!`,
+    statsTitle: '📊 Stats',
+    statsSub: 'Session, today, week and achievements.',
+    statsSessionDone: 'Pumpkins (session)',
+    statsSessionTime: 'Focus (session)',
+    statsGoal: 'Goal',
+    statsGoalNone: 'Not set',
+    statsToday: 'Today',
+    statsWeek: 'Last 7 days (min)',
+    statsStreak: 'Streak',
+    statsAllDone: 'Total pumpkins',
+    statsAllMinutes: 'Total minutes',
+    statsFavTrack: 'Top track',
+    statsFavSkin: 'Top skin',
+    statsGolden: 'Golden pumpkins',
+    statsAchievements: 'Achievements',
+    statsClear: '🗑 Clear history',
+    statsClose: 'Close',
+    daysUnit: 'd',
+    pumpkinsShort: 'pumpkins',
+    weekdays: ['Su', 'Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'],
+    breakTitle: '☕ Break',
+    breakSkip: 'Skip',
+    pomodoroWorkDone: '🍅 Pomodoro done! Time for a break.',
+    pomodoroBreakDone: '☕ Break is over, back to the pumpkins.',
+    alarmDoneNotify: '⏱ Timer finished',
+    goalNotify: (m) => `🦉 ${m} min goal reached!`,
+    streakChip: (n) => `📅 ${n} d`,
+    achUnlocked: 'Achievement!',
+    goldenToast: '✨ Golden pumpkin!',
+    achievements: {
+      first_pop: ['First pumpkin', 'Pop your first pumpkin'],
+      ten_today: ['Harvest day', '10 pumpkins in one day'],
+      hour_nonstop: ['Hour nonstop', 'A pumpkin timer runs 60 minutes straight'],
+      night_shift: ['Night shift', 'Pop a pumpkin between midnight and 5 am'],
+      marathon: ['Witch marathon', 'Pop all 36 pumpkins in one session'],
+      golden: ['Gold digger', 'Pop a golden pumpkin'],
+      streak7: ['Forest week', '7 days in a row'],
+      combo: ['Combo x3', 'Pop 3 pumpkins in a row, each within 10 seconds'],
+      ghost: ['Who is there?', 'Find the easter egg']
+    },
     controlsItems: [
-      { name: 'Card timer', desc: 'Click the timer pill (▶/⏸) to start or pause a task. Sessions support from 1 to 36 pumpkins.' },
-      { name: 'Pop & delete (×)', desc: 'Click a pumpkin to pop it with a splat and log time; click again to replant. Use × to remove a card when more than 1 remains.' },
+      { name: 'Card timer', desc: 'Click the timer pill (▶/⏸) to start or pause a task. Several pumpkins may run at once. Sessions support 1 to 36 pumpkins.' },
+      { name: 'Pop & delete (×)', desc: 'Click a pumpkin to pop it with a splat and log time. To replant a popped one, click it twice (time resets). Use × to remove a card when more than 1 remains.' },
       { name: 'Title & swap order', desc: 'Click a task title to edit it; drag cards to swap their order on the field.' },
       { name: '«🎃 Pumpkin ▾» menu', desc: 'Opens actions: «+ Pumpkin», «− Pumpkin», and «Hide / Show popped».' },
-      { name: 'Goal & crow patrol (🔥)', desc: 'Click 🔥 to set a minute goal (30 / 60 / 90 / 120 or custom), plus toggle and set the interval of the crow patrol (crow.wav) on worked time. Reaching the goal plays OWL.wav with continue/finish options.' },
-      { name: 'Focus mode & forest (H)', desc: '«🎯 Focus» dims idle cards while one runs. Press H or toggle Forest view in Settings to admire the scene.' },
-      { name: 'Hotkeys (Space, F, T)', desc: 'Space pauses the active pumpkin or starts a timer; F toggles Focus mode; T opens or closes the Timer modal; H toggles the clean forest view.' },
-      {
-        name: 'Goal progress & stats (📊)', desc: 'The goal chip (🔥) shows a progress bar and glow as you approach your target. «📊 Stats» opens your local session log: minutes today, pumpkins popped over 7 days, top track, and top skin.'
-      }
+      { name: 'Goal & crow patrol (🔥)', desc: 'Click 🔥 to set a minute goal. The goal counts real time since you set it. The crow caws every N minutes, the owl sounds when the goal is reached. Signals play even when muted (configurable in the Sound tab).' },
+      { name: 'Sound ▾', desc: '«Mute all» silences music, SFX, rain and thunder without touching your settings: unmuting restores everything.' },
+      { name: 'Timer (T) & Pomodoro', desc: 'The T key opens the countdown timer. In Pomodoro mode (Focus tab) pumpkins pause after N work minutes and a break starts.' },
+      { name: 'Hotkeys', desc: 'Space — pause/start the active pumpkin; F — Focus mode; T — timer; H — hide UI to admire the forest; Esc — close a window.' },
+      { name: 'Stats (📊)', desc: 'Today, a 7-day chart, daily streak, top track and skin, golden pumpkins and achievements. Stored only on your computer.' },
+      { name: 'Extras', desc: 'Golden pumpkins, combos, growing pumpkins, a cat, bats, a crow on a rock, day & night, moon phase and seasons. Toggle each in Settings. There is also an easter egg in the forest 👻' }
     ]
   }
 };
@@ -594,6 +889,132 @@ let currentSkinId = getValidSkinId(localStorage.getItem(SKIN_KEY));
 let popPower = clampPopPower(localStorage.getItem(POP_POWER_KEY) || '1');
 let customBgDataUrl = localStorage.getItem(CUSTOM_BG_KEY) || '';
 
+// Старая «Выкл все звуки» обнуляла силу дождя. Возвращаем дождь, который был до этого.
+(function migrateLegacyMutedRain() {
+  const prev = localStorage.getItem(LEGACY_MUTED_PREV_RAIN_KEY);
+  if (prev === null) return;
+  if (rainPower === 0) {
+    const restored = clampRainPower(prev);
+    if (restored > 0) {
+      rainPower = restored;
+      localStorage.setItem(RAIN_KEY, String(rainPower));
+    }
+  }
+  localStorage.removeItem(LEGACY_MUTED_PREV_RAIN_KEY);
+})();
+
+// --- Звуковая политика: единые правила для всех звуков приложения ---
+// sfxEnabled    — пользовательская настройка «Эффекты и клики»
+// musicEnabled  — пользовательская настройка «Музыка» (sound.musicEnabled)
+// masterMuted   — «Выкл все звуки»: глушит всё, не меняя настроек выше
+// Сигналы (ворон, сова, таймер, помидоро) звучат и при masterMuted, если включено signalsIgnoreMute.
+let masterMuted = localStorage.getItem(MASTER_MUTE_KEY) === 'true';
+let masterVolume = (() => {
+  const n = parseInt(localStorage.getItem(MASTER_VOL_KEY) ?? '100', 10);
+  return Number.isFinite(n) ? Math.min(100, Math.max(0, n)) / 100 : 1;
+})();
+
+function canPlaySfx() {
+  return sfxEnabled && !masterMuted;
+}
+
+function canPlayAmbient() {
+  return !masterMuted;
+}
+
+function canPlaySignal() {
+  return !masterMuted || Boolean(getFun('signalsIgnoreMute'));
+}
+
+function scaledVol(base) {
+  return Math.min(1, Math.max(0, base * masterVolume));
+}
+
+function playMedia(audioEl, baseVolume) {
+  try {
+    audioEl.volume = scaledVol(baseVolume);
+    audioEl.currentTime = 0;
+    const p = audioEl.play();
+    if (p && typeof p.catch === 'function') p.catch(() => { });
+  } catch (_) { }
+}
+
+function setMasterMuted(muted) {
+  masterMuted = Boolean(muted);
+  localStorage.setItem(MASTER_MUTE_KEY, String(masterMuted));
+  if (masterMuted) {
+    sound.stopAmbient();
+    sound.stopIntroSound();
+  } else {
+    sound.startAmbient();
+  }
+  syncRainAudio();
+  emitPumpky('audio-changed', { muted: masterMuted });
+}
+
+function setMasterVolume(pct) {
+  const n = Math.min(100, Math.max(0, parseInt(pct, 10) || 0));
+  masterVolume = n / 100;
+  localStorage.setItem(MASTER_VOL_KEY, String(n));
+  sound.applyMusicVolume();
+  syncRainAudio();
+  emitPumpky('audio-changed', { volume: masterVolume });
+}
+
+function setSfxEnabled(enabled) {
+  sfxEnabled = Boolean(enabled);
+  localStorage.setItem(SFX_KEY, String(sfxEnabled));
+  if (!sfxEnabled) sound.stopIntroSound();
+  emitPumpky('audio-changed', { sfx: sfxEnabled });
+}
+
+function setMusicEnabled(enabled) {
+  sound.setMusicEnabled(enabled);
+  emitPumpky('audio-changed', { music: sound.musicEnabled });
+}
+
+// Короткая мелодия из трёх нот (без файлов): для золотой тыквы и помидоро
+function playSynthChime(kind = 'golden') {
+  const isSignal = kind === 'signal';
+  if (isSignal ? !canPlaySignal() : !canPlaySfx()) return;
+  try {
+    const ctx = ensureAudioContext();
+    if (!ctx) return;
+    const notes = kind === 'golden' ? [784, 988, 1319, 1568] : [659, 523, 784];
+    const now = ctx.currentTime;
+    notes.forEach((freq, i) => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(freq, now + i * 0.12);
+      gain.gain.setValueAtTime(0.0001, now + i * 0.12);
+      gain.gain.exponentialRampToValueAtTime(Math.max(0.0002, 0.12 * masterVolume), now + i * 0.12 + 0.02);
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.12 + 0.5);
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start(now + i * 0.12);
+      osc.stop(now + i * 0.12 + 0.55);
+    });
+  } catch (_) { }
+}
+
+window.PumpkyAudio = {
+  canPlaySfx,
+  canPlayAmbient,
+  canPlaySignal,
+  scaledVol,
+  isMuted: () => masterMuted,
+  setMuted: (m) => setMasterMuted(m),
+  getMasterVolume: () => masterVolume,
+  setMasterVolume,
+  setSfxEnabled,
+  setMusicEnabled,
+  isSfxEnabled: () => sfxEnabled,
+  isMusicEnabled: () => sound.musicEnabled,
+  playSynthChime,
+  getAudioContext: () => ensureAudioContext()
+};
+
 function openBgDb() {
   return new Promise((resolve, reject) => {
     const req = indexedDB.open('pumpky_assets_db', 1);
@@ -679,10 +1100,10 @@ function showCrowNotice(workedMins) {
   }, 3600);
 }
 
-function showTextInputHint(targetEl) {
+function showTextInputHint(targetEl, customText) {
   if (!targetEl) return;
   const rect = targetEl.getBoundingClientRect();
-  hoverHintEl.textContent = t('enterTextHint');
+  hoverHintEl.textContent = typeof customText === 'string' ? customText : t('enterTextHint');
   hoverHintEl.style.left = `${Math.round(rect.left + rect.width / 2)}px`;
   hoverHintEl.style.top = `${Math.max(8, Math.round(rect.top - 6))}px`;
   hoverHintEl.classList.add('visible');
@@ -721,7 +1142,7 @@ function syncRainAudio() {
   const rainVolPct = window.PumpkyFeatures && typeof window.PumpkyFeatures.getRainSoundVolume === 'function'
     ? window.PumpkyFeatures.getRainSoundVolume()
     : 50;
-  const shouldPlay = rainPower > 0 && rainVolPct > 0;
+  const shouldPlay = rainPower > 0 && rainVolPct > 0 && canPlayAmbient() && masterVolume > 0;
   if (!shouldPlay) {
     if (rainGainNode && clickAudioCtx) {
       try {
@@ -767,14 +1188,14 @@ function syncRainAudio() {
 
     const soundLevel = rainVolPct / 100;
     const intensity = rainPower / 100;
-    const targetGain = (0.015 + intensity * 0.085) * soundLevel;
+    const targetGain = (0.015 + intensity * 0.085) * soundLevel * masterVolume;
     rainFilterNode.frequency.setTargetAtTime(750 + intensity * 750, ctx.currentTime, 0.12);
     rainGainNode.gain.setTargetAtTime(targetGain, ctx.currentTime, 0.12);
   } catch (_) { }
 }
 
 function playButtonClick() {
-  if (!sfxEnabled) return;
+  if (!canPlaySfx() || masterVolume <= 0) return;
   try {
     const ctx = ensureAudioContext();
     if (!ctx) return;
@@ -788,7 +1209,7 @@ function playButtonClick() {
     osc.frequency.exponentialRampToValueAtTime(190, now + 0.028);
 
     gain.gain.setValueAtTime(0.001, now);
-    gain.gain.linearRampToValueAtTime(0.06, now + 0.004);
+    gain.gain.linearRampToValueAtTime(Math.max(0.0012, 0.06 * masterVolume), now + 0.004);
     gain.gain.exponentialRampToValueAtTime(0.0008, now + 0.032);
 
     osc.connect(gain);
@@ -799,24 +1220,20 @@ function playButtonClick() {
   } catch (_) { }
 }
 
-const growUpSound = new Audio('Sourses/sound/gr-up.wav');
+const growUpSound = new Audio('Sources/sound/gr-up.wav');
 growUpSound.volume = 0.65;
 
-const alarmSound = new Audio('Sourses/sound/alarm.mp3');
+const alarmSound = new Audio('Sources/sound/alarm.mp3');
 alarmSound.volume = 0.85;
 
-const owlGoalSound = new Audio('Sourses/sound/OWL.wav');
+const owlGoalSound = new Audio('Sources/sound/OWL.wav');
 owlGoalSound.volume = 0.72;
 
 let goalNotifiedForTarget = 0;
 
 function playOwlGoalSound() {
-  if (!sfxEnabled) return;
-  try {
-    owlGoalSound.currentTime = 0;
-    const p = owlGoalSound.play();
-    if (p && typeof p.catch === 'function') p.catch(() => { });
-  } catch (_) { }
+  if (!canPlaySignal()) return;
+  playMedia(owlGoalSound, 0.72);
 }
 
 function syncGoalElapsedSec(now = Date.now()) {
@@ -879,30 +1296,24 @@ function checkSessionGoalReached() {
   if (workedMins >= goalMinutes) {
     playOwlGoalSound();
     openGoalReachedModal();
+    emitPumpky('goal-reached', { minutes: goalMinutes });
     resetGoalProgressTimer();
   }
 }
 
-const crowChimeSound = new Audio('Sourses/sound/crow.wav');
+const crowChimeSound = new Audio('Sources/sound/crow.wav');
 crowChimeSound.volume = 0.22;
 
 let lastChimeMilestoneSec = 0;
 
 function playAlarmSound() {
-  try {
-    alarmSound.currentTime = 0;
-    const p = alarmSound.play();
-    if (p && typeof p.catch === 'function') p.catch(() => { });
-  } catch (_) { }
+  if (!canPlaySignal()) return;
+  playMedia(alarmSound, 0.85);
 }
 
 function playCrowChimeSound() {
-  if (!sfxEnabled || !forestChimeEnabled) return;
-  try {
-    crowChimeSound.currentTime = 0;
-    const p = crowChimeSound.play();
-    if (p && typeof p.catch === 'function') p.catch(() => { });
-  } catch (_) { }
+  if (!forestChimeEnabled || !canPlaySignal()) return;
+  playMedia(crowChimeSound, 0.22);
 }
 
 function getPatrolTrackedSec() {
@@ -921,7 +1332,7 @@ function syncChimeMilestoneToWorkedSec(totalSec) {
 }
 
 function checkForestChimeByWorkedTime() {
-  if (!forestChimeEnabled || !sfxEnabled) return;
+  if (!forestChimeEnabled) return;
   if (goalMinutes > 0 && goalPaused) return;
   const intervalSec = chimeIntervalMin * 60;
   if (intervalSec <= 0) return;
@@ -933,11 +1344,17 @@ function checkForestChimeByWorkedTime() {
     lastChimeMilestoneSec = currentMilestone;
     playCrowChimeSound();
     showCrowNotice(Math.floor(currentMilestone / 60));
+    emitPumpky('patrol', { minutes: Math.floor(currentMilestone / 60) });
   }
 }
 
 let lastGrownPumpkinId = null;
 let lastPoppedPumpkinId = null;
+let lastPopFx = {};
+let lastPopAtMs = 0;
+let comboCount = 0;
+let replantArmedId = null;
+let replantArmedAt = 0;
 const pendingHidePoppedTimers = new Map();
 let editingTaskId = null;
 let cardsHiddenForBg = false;
@@ -945,45 +1362,40 @@ let focusModeEnabled = false;
 let draggedPumpkinId = null;
 
 function playGrowUpSound() {
-  if (!sfxEnabled) return;
-  try {
-    growUpSound.currentTime = 0;
-    const playPromise = growUpSound.play();
-    if (playPromise && typeof playPromise.catch === 'function') {
-      playPromise.catch(() => { });
-    }
-  } catch (_) { }
+  if (!canPlaySfx()) return;
+  playMedia(growUpSound, 0.65);
 }
 
 // --- Звуковой движок ---
 class SoundEngine {
   constructor() {
-    this.musicEnabled = true;
+    this.musicEnabled = localStorage.getItem(MUSIC_ENABLED_KEY) !== 'false';
 
     const initialTrack = getTrackById(currentTrackId);
     this.bgmAudio = new Audio(initialTrack.src);
     this.bgmAudio.loop = true;
 
     const savedVol = parseFloat(localStorage.getItem('pumpky_music_volume'));
-    this.bgmAudio.volume = Number.isFinite(savedVol) ? Math.min(1, Math.max(0, savedVol)) : 0.35;
+    this.musicVolume = Number.isFinite(savedVol) ? Math.min(1, Math.max(0, savedVol)) : 0.35;
+    this.applyMusicVolume();
 
-    this.introAudio = new Audio('Sourses/sound/intro.wav');
+    this.introAudio = new Audio('Sources/sound/intro.wav');
     this.introAudio.volume = 0.7;
 
     this.popPaths = [
-      'Sourses/sound/tomato/1.mp3',
-      'Sourses/sound/tomato/2.mp3',
-      'Sourses/sound/tomato/3.mp3',
-      'Sourses/sound/tomato/4.mp3',
-      'Sourses/sound/tomato/5.mp3',
-      'Sourses/sound/tomato/6.mp3',
-      'Sourses/sound/tomato/7.mp3'
+      'Sources/sound/tomato/1.mp3',
+      'Sources/sound/tomato/2.mp3',
+      'Sources/sound/tomato/3.mp3',
+      'Sources/sound/tomato/4.mp3',
+      'Sources/sound/tomato/5.mp3',
+      'Sources/sound/tomato/6.mp3',
+      'Sources/sound/tomato/7.mp3'
     ];
     this.lastPopIndex = -1;
 
     this.windPaths = [
-      'Sourses/sound/wind.mp3',
-      'Sourses/sound/wind2.wav'
+      'Sources/sound/wind.mp3',
+      'Sources/sound/wind2.wav'
     ];
     this.lastWindIndex = -1;
   }
@@ -1008,17 +1420,30 @@ class SoundEngine {
 
   setMusicVolume(volume01) {
     const clamped = Math.min(1, Math.max(0, volume01));
-    this.bgmAudio.volume = clamped;
+    this.musicVolume = clamped;
     localStorage.setItem('pumpky_music_volume', String(clamped));
+    this.applyMusicVolume();
+  }
+
+  applyMusicVolume() {
+    try {
+      this.bgmAudio.volume = scaledVol(this.musicVolume);
+    } catch (_) { }
+  }
+
+  setMusicEnabled(enabled) {
+    this.musicEnabled = Boolean(enabled);
+    localStorage.setItem(MUSIC_ENABLED_KEY, String(this.musicEnabled));
+    if (this.musicEnabled) {
+      this.startAmbient();
+    } else {
+      this.stopAmbient();
+    }
   }
 
   playIntroSound() {
-    if (!sfxEnabled) return;
-    try {
-      this.introAudio.currentTime = 0;
-      const p = this.introAudio.play();
-      if (p && typeof p.catch === 'function') p.catch(() => { });
-    } catch (_) { }
+    if (!canPlaySfx()) return;
+    playMedia(this.introAudio, 0.7);
   }
 
   stopIntroSound() {
@@ -1035,7 +1460,7 @@ class SoundEngine {
   }
 
   playPopSound() {
-    if (!sfxEnabled || this.popPaths.length === 0) return;
+    if (!canPlaySfx() || this.popPaths.length === 0) return;
 
     let idx = Math.floor(Math.random() * this.popPaths.length);
     if (this.popPaths.length > 1 && idx === this.lastPopIndex) {
@@ -1045,14 +1470,14 @@ class SoundEngine {
 
     try {
       const popAudio = new Audio(this.popPaths[idx]);
-      popAudio.volume = 0.8;
+      popAudio.volume = scaledVol(0.8);
       const p = popAudio.play();
       if (p && typeof p.catch === 'function') p.catch(() => { });
     } catch (_) { }
   }
 
   playWindSound() {
-    if (!sfxEnabled || this.windPaths.length === 0) return;
+    if (!canPlaySfx() || this.windPaths.length === 0) return;
 
     let idx = Math.floor(Math.random() * this.windPaths.length);
     if (this.windPaths.length > 1 && idx === this.lastWindIndex) {
@@ -1062,14 +1487,14 @@ class SoundEngine {
 
     try {
       const windAudio = new Audio(this.windPaths[idx]);
-      windAudio.volume = 0.25;
+      windAudio.volume = scaledVol(0.25);
       const p = windAudio.play();
       if (p && typeof p.catch === 'function') p.catch(() => { });
     } catch (_) { }
   }
 
   startAmbient() {
-    if (!this.musicEnabled) return;
+    if (!this.musicEnabled || masterMuted) return;
     try {
       if (this.bgmAudio.paused) {
         const p = this.bgmAudio.play();
@@ -1085,12 +1510,7 @@ class SoundEngine {
   }
 
   toggleMusic() {
-    this.musicEnabled = !this.musicEnabled;
-    if (this.musicEnabled) {
-      this.startAmbient();
-    } else {
-      this.stopAmbient();
-    }
+    this.setMusicEnabled(!this.musicEnabled);
     return this.musicEnabled;
   }
 }
@@ -1361,7 +1781,7 @@ function evalSmoothClosedPath(points, t) {
 }
 
 function playFireflyClickSounds() {
-  if (!sfxEnabled) return;
+  if (!canPlaySfx()) return;
 
   try {
     sound.init();
@@ -1380,12 +1800,9 @@ function playFireflyClickSounds() {
 
   try {
     if (!fireflyChimeAudio) {
-      fireflyChimeAudio = new Audio('Sourses/sound/gr-up.wav');
+      fireflyChimeAudio = new Audio('Sources/sound/gr-up.wav');
     }
-    fireflyChimeAudio.volume = 0.22;
-    fireflyChimeAudio.currentTime = 0;
-    const p = fireflyChimeAudio.play();
-    if (p && typeof p.catch === 'function') p.catch(() => { });
+    playMedia(fireflyChimeAudio, 0.22);
   } catch (_) { }
 }
 
@@ -1527,6 +1944,7 @@ const STORAGE_KEY = 'pump_tracker_state_v1';
 const appLaunchTimeStr = new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
 
 let state = {
+  sessionId: 0,
   pumpkins: [],
   popHistory: []
 };
@@ -1610,6 +2028,8 @@ const chimeIntervalValEl = document.getElementById('chime-interval-val');
 const btnChimeIntervalPlus = document.getElementById('btn-chime-interval-plus');
 const btnOpenControls = document.getElementById('btn-open-controls');
 const btnOpenAbout = document.getElementById('btn-open-about');
+const settingSupportLabelEl = document.getElementById('setting-support-label');
+const btnSupportAuthor = document.getElementById('btn-support-author');
 const btnMenuExit = document.getElementById('btn-menu-exit');
 const btnSettingsToPumpkins = document.getElementById('btn-settings-to-pumpkins');
 
@@ -1668,6 +2088,7 @@ const btnControlsBack = document.getElementById('btn-controls-back');
 const aboutModal = document.getElementById('about-modal');
 const aboutModalText = document.getElementById('about-modal-text');
 const btnAboutBack = document.getElementById('btn-about-back');
+const copyrightEls = [document.getElementById('setting-copyright'), document.getElementById('about-copyright')];
 
 const alarmModal = document.getElementById('alarm-modal');
 const alarmModalTitle = document.getElementById('alarm-modal-title');
@@ -1717,10 +2138,30 @@ function renderFallingLeaves() {
 
   if (leavesCount <= 0) return;
 
+  // Времена года: зимой снег (в 3 раза больше), весной лепестки, летом зелёные листья
+  const season = getFun('seasonal') ? getSeason() : 'autumn';
+  const isSnow = season === 'winter';
+  // Снег: 6 снежинок на каждое деление «Падающих листьев» (2 → 12, 8 → 48)
+  const total = isSnow ? leavesCount * 6 : leavesCount;
   const anims = ['leafFallRareA', 'leafFallRareB'];
-  for (let i = 0; i < leavesCount; i++) {
+  for (let i = 0; i < total; i++) {
     const leaf = document.createElement('div');
     leaf.className = 'falling-leaf';
+    if (season === 'spring') leaf.classList.add('is-petal');
+    if (season === 'summer') leaf.classList.add('is-green');
+    if (isSnow) {
+      leaf.classList.add('is-snow');
+      const size = (4 + Math.random() * 5).toFixed(1);
+      leaf.style.setProperty('--leaf-w', `${size}px`);
+      leaf.style.setProperty('--leaf-h', `${size}px`);
+      leaf.style.setProperty('--snow-x', `${Math.round(Math.random() * 1160)}px`);
+      leaf.style.setProperty('--snow-drift', `${Math.round(Math.random() * 80 - 40)}px`);
+      leaf.style.setProperty('--leaf-anim', 'snowFall');
+      leaf.style.setProperty('--leaf-dur', `${(14 + Math.random() * 12).toFixed(1)}s`);
+      leaf.style.setProperty('--leaf-delay', `${(-Math.random() * 26).toFixed(1)}s`);
+      sceneBgEl.appendChild(leaf);
+      continue;
+    }
 
     const w = 8 + (i % 4) * 1.5;
     const h = 5.5 + (i % 3) * 1;
@@ -1795,6 +2236,7 @@ function renderSessionSummary() {
 
 function openSummaryModal() {
   if (!summaryModal) return;
+  emitPumpky('summary', {});
   renderSessionSummary();
   summaryModal.classList.remove('hidden');
 }
@@ -1831,6 +2273,11 @@ function syncAlarmUI() {
   if (btnAlarmStop) {
     btnAlarmStop.classList.toggle('hidden', !alarmRunning && alarmRemainingSec === 0);
   }
+  const topAlarmBtn = document.getElementById('btn-alarm-top');
+  if (topAlarmBtn) {
+    topAlarmBtn.textContent = alarmRunning ? `⏱ ${formatHMS(alarmRemainingSec)}` : t('alarmBtn');
+    topAlarmBtn.classList.toggle('is-active', alarmRunning);
+  }
 }
 
 function refreshAlarmCountdown() {
@@ -1840,6 +2287,7 @@ function refreshAlarmCountdown() {
   if (leftSec <= 0) {
     stopAlarmCountdown();
     playAlarmSound();
+    emitPumpky('alarm-done', {});
   } else {
     syncAlarmUI();
   }
@@ -2145,13 +2593,29 @@ function resetAllSettingsToDefault() {
   localStorage.removeItem(GOAL_LAST_TICK_KEY);
   localStorage.removeItem(HIDE_POPPED_KEY);
   localStorage.removeItem('pumpky_music_volume');
+  localStorage.removeItem(MUSIC_ENABLED_KEY);
+  localStorage.removeItem(MASTER_MUTE_KEY);
+  localStorage.removeItem(MASTER_VOL_KEY);
+  localStorage.removeItem('pumpky_lightning_freq_v1');
+  localStorage.removeItem('pumpky_lightning_vol_v1');
+  localStorage.removeItem('pumpky_settings_tab_v1');
 
   syncChimeMilestoneToWorkedSec();
 
-  sound.musicEnabled = true;
+  masterMuted = false;
+  masterVolume = 1;
+  resetFunSettings();
   sound.setMusicVolume(0.35);
+  sound.setMusicEnabled(true);
   sound.setTrack(currentTrackId);
   sound.startAmbient();
+  if (window.PumpkyFeatures && typeof window.PumpkyFeatures.setRainSoundVolume === 'function') {
+    window.PumpkyFeatures.setRainSoundVolume(50);
+  }
+  if (window.PumpkyLightning && typeof window.PumpkyLightning.resetToDefaults === 'function') {
+    window.PumpkyLightning.resetToDefaults();
+  }
+  emitPumpky('audio-changed', {});
 
   applyCustomBackground();
   renderFireflies();
@@ -2159,6 +2623,7 @@ function resetAllSettingsToDefault() {
   renderRainDrops();
   applyMistStrength();
   applyLanguageUI();
+  emitPumpky('settings-reset', {});
 }
 
 function applyCustomBackground() {
@@ -2174,31 +2639,10 @@ function applyCustomBackground() {
 }
 
 function syncTopSoundButton() {
-  const isSoundActive = sfxEnabled || sound.musicEnabled;
-  if (btnTopSound) {
-    btnTopSound.classList.toggle('is-muted', !isSoundActive);
+  // Кнопку «Звук ▾» рисует только pumpky-features.js (раньше её перерисовывали два места)
+  if (window.PumpkyFeatures && typeof window.PumpkyFeatures.syncSoundMenuUI === 'function') {
+    window.PumpkyFeatures.syncSoundMenuUI();
   }
-  if (crowIconSlot) {
-    crowIconSlot.innerHTML = createCrowSVG(!isSoundActive);
-  }
-  if (btnTopSoundText) {
-    btnTopSoundText.textContent = isSoundActive ? t('topSoundOn') : t('topSoundOff');
-  }
-}
-
-function setAllSoundEnabled(enabled) {
-  sfxEnabled = enabled;
-  sound.musicEnabled = enabled;
-  localStorage.setItem(SFX_KEY, String(sfxEnabled));
-  if (enabled) {
-    sound.startAmbient();
-    playButtonClick();
-  } else {
-    sound.stopAmbient();
-    sound.stopIntroSound();
-  }
-  syncRainAudio();
-  applyLanguageUI();
 }
 
 function syncSettingsBackButton() {
@@ -2268,24 +2712,27 @@ function updateTopStatsMeta() {
     appStartTimeEl.textContent = `${t('startPrefix')} ${appLaunchTimeStr}`;
   }
   if (fireTotalMinutesEl) {
-    const workedMins = getGoalElapsedMinutes();
+    // С целью — реальное время с момента, как цель выставили; без цели — наработанное время тыкв
+    const workedMins = goalMinutes > 0 ? getGoalElapsedMinutes() : getTotalWorkedMinutes();
+    const chipTextEl = document.getElementById('fire-chip-text') || fireTotalMinutesEl;
     fireTotalMinutesEl.classList.remove('is-goal-active', 'is-goal-half', 'is-goal-done', 'goal-reached', 'is-goal-paused');
     if (goalMinutes > 0) {
       const pauseSuffix = goalPaused ? ` (${t('goalPausedBadge')})` : '';
-      fireTotalMinutesEl.textContent = `🔥 ${workedMins} / ${goalMinutes} ${t('minutesUnit')}${pauseSuffix}`;
+      chipTextEl.textContent = `🔥 ${workedMins} / ${goalMinutes} ${t('minutesUnit')}${pauseSuffix}`;
       if (goalPaused) {
         fireTotalMinutesEl.classList.add('is-goal-paused');
       }
+      // Плашка горит всё время, пока цель выставлена (с первой минуты), ярче — после половины
       if (workedMins >= goalMinutes) {
         fireTotalMinutesEl.classList.add('is-goal-done', 'goal-reached');
-      } else if (workedMins > 0) {
+      } else {
         fireTotalMinutesEl.classList.add('is-goal-active');
         if (workedMins >= goalMinutes * 0.5) {
           fireTotalMinutesEl.classList.add('is-goal-half');
         }
       }
     } else {
-      fireTotalMinutesEl.textContent = `🔥 ${workedMins} ${t('minutesUnit')}`;
+      chipTextEl.textContent = `🔥 ${workedMins} ${t('minutesUnit')}`;
     }
   }
   if (saveStatusEl) {
@@ -2303,16 +2750,13 @@ function updateTopStatsMeta() {
     btnFocusMode.classList.toggle('is-active', focusModeEnabled);
     btnFocusMode.textContent = t('focusBtn');
   }
-  if (window.PumpkyFeatures && typeof window.PumpkyFeatures.syncGoalChipGlow === 'function') {
-    window.PumpkyFeatures.syncGoalChipGlow();
-  }
   if (window.PumpkyExtras && typeof window.PumpkyExtras.updateGoalBar === 'function') {
     window.PumpkyExtras.updateGoalBar();
   }
 }
 
 function syncSettingsControlsUI() {
-  const pct = Math.round(sound.bgmAudio.volume * 100);
+  const pct = Math.round(sound.musicVolume * 100);
   if (menuMusicSlider) menuMusicSlider.value = pct;
   if (menuMusicValue) menuMusicValue.textContent = `${pct}%`;
   if (btnMenuMusicToggle) {
@@ -2371,10 +2815,17 @@ function syncSettingsControlsUI() {
   syncSettingsBackButton();
   syncTopSoundButton();
   syncAlarmUI();
+  if (window.PumpkyFeatures && typeof window.PumpkyFeatures.syncFunControlsUI === 'function') {
+    window.PumpkyFeatures.syncFunControlsUI();
+  }
 }
 
 function applyLanguageUI() {
   document.documentElement.lang = currentLang;
+  document.querySelectorAll('[data-i18n]').forEach((el) => {
+    const val = t(el.dataset.i18n);
+    if (typeof val === 'string') el.textContent = val;
+  });
   if (tabSession) tabSession.textContent = t('tabSession');
   if (tabSettings) tabSettings.textContent = t('tabSettings');
   if (btnLang) btnLang.textContent = t('langBtn');
@@ -2412,8 +2863,13 @@ function applyLanguageUI() {
   if (btnOpenControls) btnOpenControls.textContent = t('openControlsBtn');
   if (settingAboutLabelEl) settingAboutLabelEl.textContent = t('settingAbout');
   if (btnOpenAbout) btnOpenAbout.textContent = t('openAboutBtn');
+  if (settingSupportLabelEl) settingSupportLabelEl.textContent = t('settingSupport');
+  if (btnSupportAuthor) btnSupportAuthor.textContent = t('supportBtn');
   if (aboutModalText) aboutModalText.textContent = `${t('aboutDesc')} (v${APP_VERSION})`;
   if (btnAboutBack) btnAboutBack.textContent = t('aboutBack');
+  const musicCreditsEl = document.getElementById('about-music');
+  if (musicCreditsEl) musicCreditsEl.textContent = t('musicCredits');
+  copyrightEls.forEach((el) => { if (el) el.textContent = t('copyrightNotice'); });
   if (settingExitLabelEl) settingExitLabelEl.textContent = t('settingExit');
   if (btnMenuExit) btnMenuExit.textContent = t('exit');
   if (btnSettingsToPumpkins) btnSettingsToPumpkins.textContent = t('backToPumpkins');
@@ -2485,6 +2941,7 @@ function applyLanguageUI() {
   if (summaryModal && !summaryModal.classList.contains('hidden')) {
     renderSessionSummary();
   }
+  emitPumpky('lang-changed', { lang: currentLang });
 }
 
 function makeFreshPumpkin(id) {
@@ -2496,18 +2953,22 @@ function makeFreshPumpkin(id) {
     popped: false,
     completedAt: null,
     hueShift: Math.floor(Math.random() * 14) - 7,
-    scale: (0.94 + Math.random() * 0.14).toFixed(2)
+    scale: (0.94 + Math.random() * 0.14).toFixed(2),
+    golden: Boolean(getFun('golden')) && Math.random() < 0.02
   };
 }
 
 function saveState(showFlash = false) {
+  if (!state.sessionId && state.pumpkins.length > 0) state.sessionId = Date.now();
   const toSave = {
-    pumpkins: state.pumpkins.map(p => ({ ...p, running: false, lastTickAt: null })),
+    sessionId: state.sessionId,
+    pumpkins: state.pumpkins.map(p => ({ ...p, running: false, lastTickAt: null, runStartAt: null })),
     popHistory: state.popHistory
   };
   try {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(toSave));
   } catch (_) { }
+  emitPumpky('state-saved', {});
 
   if (showFlash) {
     showingSavedFlash = true;
@@ -2530,8 +2991,11 @@ function loadState() {
         ...p,
         title: typeof p.title === 'string' ? p.title : '',
         running: false,
-        lastTickAt: null
+        lastTickAt: null,
+        runStartAt: null
       }));
+      if (!Array.isArray(parsed.popHistory)) parsed.popHistory = [];
+      if (!parsed.sessionId) parsed.sessionId = Date.now();
       return parsed;
     }
   } catch (e) {
@@ -2540,10 +3004,20 @@ function loadState() {
   return null;
 }
 
-function spawnPumpkinSplatOnElement(hostEl, skin) {
+const GOLDEN_SPLAT = {
+  splatPalette: ['#fde047', '#facc15', '#fbbf24', '#fef08a', '#f59e0b', '#fff7cc'],
+  splatAccent: '#ffffff',
+  splatSpread: 66,
+  splatDuration: 2.6
+};
+
+function spawnPumpkinSplatOnElement(hostEl, skin, opts = {}) {
   if (!hostEl) return;
 
-  const activeSkin = skin || getSkinById(currentSkinId);
+  const baseSkin = skin || getSkinById(currentSkinId);
+  const activeSkin = opts.golden ? GOLDEN_SPLAT : baseSkin;
+  const comboBoost = Math.max(0, (Number(opts.combo) || 1) - 1) * 2;
+  const popPower = Math.min(10, clampPopPower(globalPopPower()) + comboBoost);
   const burst = document.createElement('div');
   burst.className = 'splat-burst';
 
@@ -2590,6 +3064,18 @@ function spawnPumpkinSplatOnElement(hostEl, skin) {
 
   return Math.ceil(maxPieceDurSec * 1000);
 }
+
+function globalPopPower() {
+  return popPower;
+}
+
+const WINTER_HAT_SVG = `
+  <svg class="pumpkin-hat" width="38" height="26" viewBox="0 0 38 26" fill="none">
+    <path d="M5 20 C6 8, 14 2, 22 3 C29 4, 33 11, 33 20 Z" fill="#dc2626"/>
+    <path d="M12 9 L16 5 M19 10 L23 4 M26 11 L29 7" stroke="#fca5a5" stroke-width="1.6" stroke-linecap="round"/>
+    <rect x="2" y="18" width="34" height="6" rx="3" fill="#f8fafc"/>
+    <circle cx="23" cy="3.5" r="3.4" fill="#f8fafc"/>
+  </svg>`;
 
 function createPumpkinSVG(hueShift, popped) {
   const skin = getSkinById(currentSkinId);
@@ -2731,10 +3217,23 @@ function renderGarden() {
     visual.style.setProperty('--wobble-delay', wobbleDelay);
     visual.style.transform = `scale(${p.scale})`;
     visual.title = p.popped ? t('replantTitle') : t('popTitle');
-    visual.innerHTML = createPumpkinSVG(p.hueShift, p.popped);
+    visual.innerHTML = `<div class="pumpkin-body">${createPumpkinSVG(p.hueShift, p.popped)}</div>`;
+    if (p.golden) visual.classList.add('is-golden');
+    applyGrowStyle(card, visual, p);
+
+    if (p.popped && p.stain && getFun('stains')) {
+      // старые сохранения могли хранить поворот 0..360 — прижимаем к ±25°, чтобы пятно лежало «на земле»
+      if (Math.abs(Number(p.stain.rot) || 0) > 25) p.stain.rot = ((Number(p.stain.rot) % 50) + 50) % 50 - 25;
+      const stain = document.createElement('div');
+      stain.className = 'pumpkin-stain';
+      stain.style.setProperty('--stain-col', p.stain.color);
+      stain.style.setProperty('--stain-rot', `${p.stain.rot}deg`);
+      stain.style.setProperty('--stain-scale', String(p.stain.scale));
+      card.appendChild(stain);
+    }
 
     if (p.id === lastPoppedPumpkinId) {
-      const splatMs = spawnPumpkinSplatOnElement(visual, activeSkin) || 2400;
+      const splatMs = spawnPumpkinSplatOnElement(visual, activeSkin, lastPopFx) || 2400;
       if (hidePoppedPumpkins && p.popped && pendingHidePoppedTimers.has(p.id)) {
         const existing = pendingHidePoppedTimers.get(p.id);
         clearTimeout(existing.timerId);
@@ -2751,6 +3250,19 @@ function renderGarden() {
 
     visual.addEventListener('click', () => {
       playButtonClick();
+      if (p.popped) {
+        // Повторная посадка обнуляет время — просим подтвердить вторым кликом
+        const armed = replantArmedId === p.id && Date.now() - replantArmedAt < 3000;
+        if (!armed) {
+          replantArmedId = p.id;
+          replantArmedAt = Date.now();
+          showTextInputHint(visual, t('replantConfirm'));
+          setTimeout(hideTextInputHint, 2600);
+          return;
+        }
+        replantArmedId = null;
+        hideTextInputHint();
+      }
       togglePopPumpkin(p.id);
     });
 
@@ -2853,6 +3365,15 @@ function renderGarden() {
   lastPoppedPumpkinId = null;
 }
 
+// Тыква растёт и светится по мере работы, через 25 минут внутри загорается свечка
+function applyGrowStyle(card, visual, p) {
+  if (!card || !visual || !p) return;
+  const enabled = getFun('growPumpkin') && !p.popped;
+  const grow = enabled ? Math.min(1, (Number(p.seconds) || 0) / 1500) : 0;
+  visual.style.setProperty('--grow', grow.toFixed(3));
+  card.classList.toggle('has-candle', enabled && (Number(p.seconds) || 0) >= 1500);
+}
+
 function updateRunningTimerPillsOnly() {
   if (!gardenGrid) return;
   const glowPeak = Math.sin((Date.now() / 2400) * Math.PI) > 0;
@@ -2866,11 +3387,13 @@ function updateRunningTimerPillsOnly() {
     if (pill) {
       pill.textContent = p.running ? `⏸ ${formatDuration(p.seconds)}` : `▶ ${formatDuration(p.seconds)}`;
     }
+    if (p.running) applyGrowStyle(card, card.querySelector('.pumpkin-visual'), p);
   }
 }
 
 function createSession(count) {
   const safeCount = clampCount(count);
+  state.sessionId = Date.now();
   state.pumpkins = Array.from({ length: safeCount }, (_, i) => makeFreshPumpkin(i + 1));
   state.popHistory = [];
   lastChimeMilestoneSec = 0;
@@ -2878,6 +3401,7 @@ function createSession(count) {
   summaryShownForSession = false;
   editingTaskId = null;
   saveState();
+  emitPumpky('session-start', { count: safeCount });
   openWorkspace();
 }
 
@@ -2927,10 +3451,14 @@ function toggleBackgroundView() {
 
 function exitApplication() {
   state.pumpkins.forEach(p => {
+    if (p.running && p.lastTickAt) {
+      p.seconds += Math.max(0, Math.floor((Date.now() - p.lastTickAt) / 1000));
+    }
     p.running = false;
     p.lastTickAt = null;
   });
   saveState();
+  emitPumpky('app-exit', {});
   sound.stopAmbient();
   sound.stopIntroSound();
   if (window.pumpkyAPI && typeof window.pumpkyAPI.quitApp === 'function') {
@@ -2952,6 +3480,8 @@ function toggleTimer(id) {
 
   target.running = !target.running;
   target.lastTickAt = target.running ? now : null;
+  target.runStartAt = target.running ? now : null;
+  emitPumpky('timer', { id, running: target.running });
 
   checkForestChimeByWorkedTime();
   checkSessionGoalReached();
@@ -2970,10 +3500,31 @@ function togglePopPumpkin(id) {
     target.popped = true;
     target.running = false;
     target.lastTickAt = null;
+    target.runStartAt = null;
     target.completedAt = getCurrentClockTime();
     state.popHistory.push(id);
     lastPoppedPumpkinId = id;
+
+    const nowMs = Date.now();
+    comboCount = getFun('combo') && nowMs - lastPopAtMs <= 10000 ? comboCount + 1 : 1;
+    lastPopAtMs = nowMs;
+    const isGolden = Boolean(target.golden);
+    lastPopFx = { golden: isGolden, combo: comboCount };
+
+    const skinForStain = isGolden ? GOLDEN_SPLAT : getSkinById(currentSkinId);
+    const stainPalette = skinForStain.splatPalette || ['#f97316'];
+    target.stain = {
+      color: stainPalette[Math.floor(Math.random() * stainPalette.length)],
+      rot: Math.floor(Math.random() * 50 - 25),
+      scale: (0.85 + Math.random() * 0.35).toFixed(2)
+    };
+
     sound.playPopSound();
+    if (isGolden) {
+      playSynthChime('golden');
+      const goldenTotal = (parseInt(localStorage.getItem(GOLDEN_COUNT_KEY) || '0', 10) || 0) + 1;
+      localStorage.setItem(GOLDEN_COUNT_KEY, String(goldenTotal));
+    }
 
     if (hidePoppedPumpkins) {
       const prevTimer = pendingHidePoppedTimers.get(id);
@@ -3000,18 +3551,35 @@ function togglePopPumpkin(id) {
     target.popped = false;
     target.running = false;
     target.lastTickAt = null;
+    target.runStartAt = null;
     target.seconds = 0;
     target.completedAt = null;
+    delete target.stain;
+    target.golden = Boolean(getFun('golden')) && Math.random() < 0.02;
     state.popHistory = state.popHistory.filter(item => item !== id);
     summaryShownForSession = false;
     lastGrownPumpkinId = id;
     playGrowUpSound();
   }
 
+  const justPopped = target.popped;
   checkForestChimeByWorkedTime();
   checkSessionGoalReached();
   renderGarden();
   saveState();
+  if (justPopped) {
+    const allPopped = state.pumpkins.length > 0 && state.pumpkins.every(p => p.popped);
+    emitPumpky('pop', {
+      id,
+      golden: Boolean(lastPopFx.golden),
+      combo: lastPopFx.combo || 1,
+      allPopped,
+      total: state.pumpkins.length,
+      hour: new Date().getHours()
+    });
+  } else {
+    emitPumpky('replant', { id });
+  }
   checkAndShowSessionSummary();
 }
 
@@ -3033,18 +3601,30 @@ function startGlobalTicker() {
 
   tickerInterval = setInterval(() => {
     const now = Date.now();
-    const diffSec = Math.max(0, Math.min(5, Math.floor((now - lastTickerNow) / 1000)));
+    const rawMs = Math.max(0, now - lastTickerNow);
+    let diffSec = 0;
+    if (rawMs > 5500) {
+      // Компьютер спал или процесс подвис: как и раньше, засчитываем не больше 5 секунд
+      diffSec = 5;
+      lastTickerNow = now;
+    } else {
+      diffSec = Math.floor(rawMs / 1000);
+      // Переносим остаток миллисекунд на следующий тик, чтобы таймеры не отставали
+      lastTickerNow += diffSec * 1000;
+    }
     let changed = false;
 
     if (diffSec > 0) {
-      lastTickerNow = now;
+      let addedSec = 0;
       for (const p of state.pumpkins) {
         if (p && p.running && !p.popped) {
           p.seconds = (Number(p.seconds) || 0) + diffSec;
-          p.lastTickAt = now;
+          p.lastTickAt = lastTickerNow;
+          addedSec += diffSec;
           changed = true;
         }
       }
+      if (addedSec > 0) emitPumpky('tick', { addedSec, now });
     }
 
     const prevGoalMins = Math.floor(goalElapsedSec / 60);
@@ -3309,10 +3889,41 @@ if (btnCheckUpdate) {
   });
 }
 
-if (btnResetDefaults) {
-  btnResetDefaults.addEventListener('click', () => {
+// Кнопки с подтверждением: первый клик «Точно? Ещё раз», второй — действие
+function armConfirmButton(btn, action) {
+  if (!btn) return;
+  btn.addEventListener('click', () => {
     playButtonClick();
-    resetAllSettingsToDefault();
+    if (btn.dataset.armed === '1') {
+      btn.dataset.armed = '';
+      clearTimeout(btn._armTimer);
+      btn.classList.remove('is-armed');
+      action();
+      return;
+    }
+    btn.dataset.armed = '1';
+    btn.classList.add('is-armed');
+    btn._origText = btn.textContent;
+    btn.textContent = t('confirmAgain');
+    btn._armTimer = setTimeout(() => {
+      btn.dataset.armed = '';
+      btn.classList.remove('is-armed');
+      btn.textContent = btn._origText;
+    }, 3000);
+  });
+}
+window.armConfirmButton = armConfirmButton;
+
+armConfirmButton(btnResetDefaults, () => {
+  resetAllSettingsToDefault();
+  if (btnResetDefaults) btnResetDefaults.textContent = t('resetDefaultsBtn');
+});
+
+if (btnSupportAuthor) {
+  btnSupportAuthor.addEventListener('click', () => {
+    if (window.pumpkyAPI && window.pumpkyAPI.openSupportPage) {
+      window.pumpkyAPI.openSupportPage();
+    }
   });
 }
 
@@ -3374,6 +3985,7 @@ if (btnSummaryStay) {
 if (btnSummaryNew) {
   btnSummaryNew.addEventListener('click', () => {
     playButtonClick();
+    emitPumpky('session-end', { reason: 'new' });
     closeSummaryModal();
     summaryShownForSession = false;
     lastChimeMilestoneSec = 0;
@@ -3412,22 +4024,9 @@ if (btnLang) {
 
 if (btnSfx) {
   btnSfx.addEventListener('click', () => {
-    sfxEnabled = !sfxEnabled;
-    localStorage.setItem(SFX_KEY, String(sfxEnabled));
-    if (sfxEnabled) {
-      playButtonClick();
-    } else {
-      sound.stopIntroSound();
-    }
-    syncRainAudio();
+    setSfxEnabled(!sfxEnabled);
+    playButtonClick();
     applyLanguageUI();
-  });
-}
-
-if (btnTopSound && !document.getElementById('sound-popover')) {
-  btnTopSound.addEventListener('click', () => {
-    const isSoundActive = sfxEnabled || sound.musicEnabled;
-    setAllSoundEnabled(!isSoundActive);
   });
 }
 
@@ -3457,6 +4056,15 @@ document.querySelectorAll('.preset-chip:not(.goal-preset-chip)').forEach(chip =>
     }
   });
 });
+
+const btnAlarmTop = document.getElementById('btn-alarm-top');
+if (btnAlarmTop) {
+  btnAlarmTop.addEventListener('click', () => {
+    playButtonClick();
+    if (alarmModal && !alarmModal.classList.contains('hidden')) closeAlarmModal();
+    else openAlarmModal();
+  });
+}
 
 if (btnAlarmStart) {
   btnAlarmStart.addEventListener('click', () => {
@@ -3488,7 +4096,7 @@ if (alarmModal) {
 if (btnMenuMusicToggle) {
   btnMenuMusicToggle.addEventListener('click', () => {
     playButtonClick();
-    sound.toggleMusic();
+    setMusicEnabled(!sound.musicEnabled);
     syncSettingsControlsUI();
   });
 }
@@ -3498,8 +4106,7 @@ if (menuMusicSlider) {
     const pct = Number(menuMusicSlider.value);
     sound.setMusicVolume(pct / 100);
     if (pct > 0 && !sound.musicEnabled) {
-      sound.musicEnabled = true;
-      sound.startAmbient();
+      setMusicEnabled(true);
     }
     syncSettingsControlsUI();
   });
@@ -3658,6 +4265,7 @@ if (btnContinueSaved) {
     const saved = loadState();
     if (saved) {
       state = saved;
+      saveState(); // закрепляем sessionId у старых сохранений, чтобы статистика не двоилась
       syncChimeMilestoneToWorkedSec();
       goalNotifiedForTarget = 0;
       summaryShownForSession = false;
@@ -3743,6 +4351,7 @@ if (btnRestartCancel) {
 if (btnRestartConfirm) {
   btnRestartConfirm.addEventListener('click', () => {
     playButtonClick();
+    emitPumpky('session-end', { reason: 'restart' });
     closeRestartModal();
     summaryShownForSession = false;
     lastChimeMilestoneSec = 0;
@@ -3829,6 +4438,11 @@ document.addEventListener('keydown', (e) => {
       closeSummaryModal();
       return;
     }
+    const statsModalEl = document.getElementById('stats-modal');
+    if (statsModalEl && !statsModalEl.classList.contains('hidden')) {
+      statsModalEl.classList.add('hidden');
+      return;
+    }
   }
 
   if (editingTaskId !== null) return;
@@ -3869,6 +4483,10 @@ function finishIntro() {
 }
 
 window.addEventListener('DOMContentLoaded', () => {
+  // Раньше кнопка «Продолжить сохранённое» появлялась только после «⚙ Меню»
+  if (btnContinueSaved && loadState()) {
+    btnContinueSaved.classList.remove('hidden');
+  }
   applyCustomBackground();
   renderFireflies();
   renderFallingLeaves();
@@ -3921,15 +4539,15 @@ function initGameUpdateBanner() {
   banner.className = 'update-banner hidden';
   banner.innerHTML = `
     <div class="update-banner-top">
-      <div class="update-banner-title" id="update-banner-title">🎃 Обновление</div>
+      <div class="update-banner-title" id="update-banner-title">${t('updateTitle')}</div>
       <div class="update-banner-pct" id="update-banner-pct">0%</div>
     </div>
     <div class="update-progress-track">
       <div class="update-progress-fill" id="update-progress-fill"></div>
     </div>
     <div class="update-banner-actions">
-      <button type="button" class="update-dismiss-btn" id="update-dismiss-btn">Позже</button>
-      <button type="button" class="update-install-btn hidden" id="update-install-btn">Обновить и перезапустить</button>
+      <button type="button" class="update-dismiss-btn" id="update-dismiss-btn">${t('updateLater')}</button>
+      <button type="button" class="update-install-btn hidden" id="update-install-btn">${t('updateInstall')}</button>
     </div>
   `;
   document.body.appendChild(banner);
@@ -3963,36 +4581,43 @@ function initGameUpdateBanner() {
       if (updateCheckStatusEl) updateCheckStatusEl.textContent = updateCheckStatusText;
       banner.classList.remove('hidden');
       installBtn.classList.add('hidden');
-      const verText = payload.version ? ` v${payload.version}` : '';
-      titleEl.textContent = currentLang === 'en'
-        ? `🎃 Found update${verText}...`
-        : `🎃 Найдено обновление${verText}...`;
+      titleEl.textContent = t('updateFound', payload.version || '');
       pctEl.textContent = '0%';
       fillEl.style.width = '0%';
     } else if (payload.state === 'downloading') {
       const pct = typeof payload.percent === 'number' ? payload.percent : 0;
       banner.classList.remove('hidden');
       installBtn.classList.add('hidden');
-      titleEl.textContent = currentLang === 'en'
-        ? '🎃 Gathering pumpkins (downloading)...'
-        : '🎃 Скачиваем обновление...';
+      titleEl.textContent = t('updateDownloading');
       pctEl.textContent = `${pct}%`;
       fillEl.style.width = `${pct}%`;
     } else if (payload.state === 'downloaded') {
-      const verText = payload.version ? ` v${payload.version}` : '';
       banner.classList.remove('hidden');
       installBtn.classList.remove('hidden');
-      titleEl.textContent = currentLang === 'en'
-        ? `🎃 Ready to install${verText}!`
-        : `🎃 Обновление${verText} готово!`;
+      titleEl.textContent = t('updateReady', payload.version || '');
       pctEl.textContent = '100%';
       fillEl.style.width = '100%';
     } else if (payload.state === 'error') {
+      // Без интернета ошибка приходила при каждом запуске — теперь только статус в настройках,
+      // баннер показываем, лишь если обновление уже начинало скачиваться
       updateCheckStatusText = t('updateError');
       if (updateCheckStatusEl) updateCheckStatusEl.textContent = updateCheckStatusText;
-      banner.classList.remove('hidden');
-      installBtn.classList.add('hidden');
-      titleEl.textContent = payload.message ? `⚠️ ${payload.message}` : `⚠️ ${t('updateError')}`;
+      if (!banner.classList.contains('hidden')) {
+        installBtn.classList.add('hidden');
+        titleEl.textContent = `⚠️ ${t('updateError')}`;
+      }
     }
   });
 }
+// Переключатели фишек влияют на лес и карточки — перерисовываем, что нужно
+window.addEventListener('pumpky:fun-changed', (e) => {
+  const key = e.detail && e.detail.key;
+  if (key === 'seasonal' || key === '*') renderFallingLeaves();
+  if ((key === 'stains' || key === '*') && !getFun('stains')) {
+    // убираем пятна и летящие брызги сразу, даже если лес сейчас скрыт
+    document.querySelectorAll('.pumpkin-stain, .splat-burst').forEach(el => el.remove());
+  }
+  if (['growPumpkin', 'stains', 'seasonal', '*'].includes(key)) {
+    if (workspace && !workspace.classList.contains('hidden')) renderGarden();
+  }
+});

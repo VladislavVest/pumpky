@@ -10,16 +10,20 @@
   <!-- Интро-экран -->
   <div id="intro-overlay" class="intro-overlay active">
     <video id="intro-video" autoplay playsinline muted preload="auto">
-      <source src="Sourses/start.mp4" type="video/mp4" />
+      <source src="Sources/start.mp4" type="video/mp4" />
     </video>
     <button type="button" id="btn-skip-intro" class="skip-intro-btn">Пропустить →</button>
   </div>
 
   <!-- Лесной фон, луна, туман, светлячки, листья и хаотичные капли дождя -->
-  <div id="lightning-layer" class="lightning-layer"></div>
   <div id="scene-bg" class="scene-bg">
-    <div class="moon"></div>
+    <div id="stars-layer" class="stars-layer"></div>
+    <div id="moon-wrap" class="moon-wrap">
+      <div class="moon"></div>
+    </div>
+    <div id="moon-shadow" class="moon-shadow"></div>
     <div class="mist"></div>
+    <div id="tod-tint" class="tod-tint"></div>
   </div>
   <div id="rain-drops-layer" class="rain-drops-layer"></div>
   <div id="fireflies-layer" class="fireflies-layer"></div>
@@ -55,158 +59,304 @@
         </div>
       </div>
 
-      <!-- Вкладка: Настройки -->
+      <!-- Вкладка: Настройки (разбита на подвкладки) -->
       <div id="panel-settings" class="menu-panel hidden">
         <h2 id="settings-heading" class="settings-heading">Настройки</h2>
 
+        <div class="settings-subtabs" role="tablist">
+          <button type="button" class="settings-subtab active" data-settings-tab="sound" data-i18n="stabSound">🔊 Звук</button>
+          <button type="button" class="settings-subtab" data-settings-tab="forest" data-i18n="stabForest">🌲 Лес</button>
+          <button type="button" class="settings-subtab" data-settings-tab="pumpkins" data-i18n="stabPumpkins">🎃 Тыквы</button>
+          <button type="button" class="settings-subtab" data-settings-tab="focus" data-i18n="stabFocus">⏱ Фокус</button>
+          <button type="button" class="settings-subtab" data-settings-tab="system" data-i18n="stabSystem">⚙ Система</button>
+        </div>
+
         <div class="settings-list">
-          <div class="setting-row">
-            <span id="setting-lang-label">Язык интерфейса</span>
-            <button type="button" id="btn-lang" class="mini-pill-btn">🌐 RU</button>
-          </div>
+          <!-- 🔊 Звук -->
+          <div class="settings-group" data-settings-group="sound">
+            <div class="setting-row">
+              <span data-i18n="settingMasterVol">Общая громкость</span>
+              <div class="music-controls">
+                <input type="range" id="master-vol-slider" min="0" max="100" value="100" class="mini-slider" />
+                <span id="master-vol-value" class="mini-value">100%</span>
+              </div>
+            </div>
 
-          <div class="setting-row">
-            <span id="setting-sfx-label">Звуки эффектов и кликов</span>
-            <button type="button" id="btn-sfx" class="mini-pill-btn">🔊 ВКЛ</button>
-          </div>
+            <div class="setting-row">
+              <span data-i18n="settingMasterMute">Выключить все звуки</span>
+              <button type="button" id="btn-master-mute" class="mini-pill-btn">🔊 ВКЛ</button>
+            </div>
 
-          <div class="setting-row">
-            <span id="setting-music-label">Фоновая музыка</span>
-            <div class="music-controls">
-              <button type="button" id="btn-menu-music-toggle" class="mini-pill-btn">🎵 ВКЛ</button>
-              <input type="range" id="menu-music-slider" min="0" max="100" value="35" class="mini-slider" />
-              <span id="menu-music-value" class="mini-value">35%</span>
+            <div class="setting-row">
+              <span id="setting-sfx-label">Звуки эффектов и кликов</span>
+              <button type="button" id="btn-sfx" class="mini-pill-btn">🔊 ВКЛ</button>
+            </div>
+
+            <div class="setting-row">
+              <span id="setting-music-label">Фоновая музыка</span>
+              <div class="music-controls">
+                <button type="button" id="btn-menu-music-toggle" class="mini-pill-btn">🎵 ВКЛ</button>
+                <input type="range" id="menu-music-slider" min="0" max="100" value="35" class="mini-slider" />
+                <span id="menu-music-value" class="mini-value">35%</span>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <span id="setting-track-label">Трек</span>
+              <select id="music-track-select" class="dark-select"></select>
+            </div>
+
+            <div class="setting-row">
+              <span id="setting-rain-volume-label">Шум дождя (громкость)</span>
+              <div class="music-controls">
+                <input type="range" id="rain-volume-slider" min="0" max="100" value="50" class="mini-slider" />
+                <span id="rain-volume-value" class="mini-value">50%</span>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <span id="setting-thunder-vol-label" data-i18n="settingThunderVol">Громкость грома</span>
+              <div class="music-controls">
+                <input type="range" id="thunder-vol-slider" min="0" max="100" value="55" class="mini-slider" />
+                <span id="thunder-vol-value" class="mini-value">55%</span>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <span id="setting-forest-chime-label">Ворон в лесу (crow.wav)</span>
+              <button type="button" id="btn-forest-chime" class="mini-pill-btn">🔊 ВКЛ</button>
+            </div>
+
+            <div class="setting-row">
+              <span id="setting-forest-chime-interval-label">Крик ворона каждые (мин)</span>
+              <div class="stepper-inline">
+                <button type="button" id="btn-chime-interval-minus" class="count-btn">−</button>
+                <span id="chime-interval-val" class="mini-value">10 мин</span>
+                <button type="button" id="btn-chime-interval-plus" class="count-btn">+</button>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <span data-i18n="settingSignals">Сигналы (ворон, сова, таймер) даже без звука</span>
+              <button type="button" class="mini-pill-btn" data-fun-toggle="signalsIgnoreMute">🔊 ВКЛ</button>
             </div>
           </div>
 
-          <div class="setting-row">
-            <span id="setting-track-label">Трек</span>
-            <select id="music-track-select" class="dark-select"></select>
-          </div>
+          <!-- 🌲 Лес -->
+          <div class="settings-group hidden" data-settings-group="forest">
+            <div class="setting-row">
+              <span id="setting-rain-label">Дождь и капли на стекле</span>
+              <div class="music-controls">
+                <input type="range" id="rain-power-slider" min="0" max="100" value="0" class="mini-slider" />
+                <span id="rain-power-value" class="mini-value">0%</span>
+              </div>
+            </div>
 
-          <div class="setting-row">
-            <span id="setting-skin-label">Скин тыкв</span>
-            <select id="pumpkin-skin-select" class="dark-select"></select>
-          </div>
+            <div class="setting-row">
+              <span id="setting-mist-label">Сила тумана</span>
+              <div class="music-controls">
+                <input type="range" id="mist-power-slider" min="0" max="100" value="70" class="mini-slider" />
+                <span id="mist-power-value" class="mini-value">70%</span>
+              </div>
+            </div>
 
-          <div class="setting-row">
-            <span id="setting-pop-power-label">Сила лопанья тыкв</span>
-            <div class="music-controls">
-              <input type="range" id="pop-power-slider" min="1" max="10" value="1" class="mini-slider" />
-              <span id="pop-power-value" class="mini-value">1x</span>
+            <div class="setting-row">
+              <span id="setting-lightning-freq-label" data-i18n="settingLightning">Частота молний</span>
+              <div class="music-controls">
+                <input type="range" id="lightning-freq-slider" min="0" max="100" value="0" class="mini-slider" />
+                <span id="lightning-freq-value" class="mini-value">ВЫКЛ</span>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <span id="setting-fireflies-label">Светлячки в лесу (0–10)</span>
+              <div class="stepper-inline">
+                <button type="button" id="btn-fireflies-minus" class="count-btn">−</button>
+                <span id="fireflies-count-val" class="mini-value">3</span>
+                <button type="button" id="btn-fireflies-plus" class="count-btn">+</button>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <span id="setting-leaves-label">Падающие листья (0–8)</span>
+              <div class="stepper-inline">
+                <button type="button" id="btn-leaves-minus" class="count-btn">−</button>
+                <span id="leaves-count-val" class="mini-value">2</span>
+                <button type="button" id="btn-leaves-plus" class="count-btn">+</button>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <span data-i18n="funDayNight">Смена дня и ночи (по часам)</span>
+              <button type="button" class="mini-pill-btn" data-fun-toggle="dayNight">🔊 ВКЛ</button>
+            </div>
+            <div class="setting-row">
+              <span data-i18n="funMoonPhase">Фаза луны (по календарю)</span>
+              <button type="button" class="mini-pill-btn" data-fun-toggle="moonPhase">🔊 ВКЛ</button>
+            </div>
+            <div class="setting-row">
+              <span data-i18n="funSeasonal">Времена года (снег, лепестки)</span>
+              <button type="button" class="mini-pill-btn" data-fun-toggle="seasonal">🔊 ВКЛ</button>
+            </div>
+            <div class="setting-row">
+              <span data-i18n="funSnowPile">Сугробы (зажми ЛКМ — расчистить)</span>
+              <button type="button" class="mini-pill-btn" data-fun-toggle="snowPile">🔊 ВКЛ</button>
+            </div>
+            <div class="setting-row">
+              <span data-i18n="funMistMouse">Туман расходится от мыши</span>
+              <button type="button" class="mini-pill-btn" data-fun-toggle="mistMouse">🔊 ВКЛ</button>
+            </div>
+            <div class="setting-row">
+              <span data-i18n="funCrowPerch">Ворон на камне (клик — облетит лес)</span>
+              <button type="button" class="mini-pill-btn" data-fun-toggle="crowPerch">🔊 ВКЛ</button>
+            </div>
+            <div class="setting-row">
+              <span data-i18n="funBats">Летучие мыши при победе</span>
+              <button type="button" class="mini-pill-btn" data-fun-toggle="bats">🔊 ВКЛ</button>
+            </div>
+            <div class="setting-row">
+              <span data-i18n="funCat">Котик гуляет по поляне</span>
+              <button type="button" class="mini-pill-btn" data-fun-toggle="cat">🔊 ВКЛ</button>
+            </div>
+            <div class="setting-row">
+              <span data-i18n="funBoo">Пасхалки</span>
+              <button type="button" class="mini-pill-btn" data-fun-toggle="boo">🔊 ВКЛ</button>
+            </div>
+
+            <div class="setting-row">
+              <span id="setting-custom-bg-label">Свой фон</span>
+              <div class="stepper-inline">
+                <button type="button" id="btn-choose-bg" class="mini-pill-btn">🖼 Выбрать</button>
+                <button type="button" id="btn-reset-bg" class="mini-pill-btn hidden">↺ Сброс</button>
+                <input type="file" id="custom-bg-input" accept="image/*" class="hidden" />
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <span id="setting-bg-label">Режим просмотра фона (H)</span>
+              <button type="button" id="btn-menu-zen" class="mini-pill-btn">🌲 Фон</button>
             </div>
           </div>
 
-          <div class="setting-row">
-            <span id="setting-fireflies-label">Светлячки в лесу (0–10)</span>
-            <div class="stepper-inline">
-              <button type="button" id="btn-fireflies-minus" class="count-btn">−</button>
-              <span id="fireflies-count-val" class="mini-value">3</span>
-              <button type="button" id="btn-fireflies-plus" class="count-btn">+</button>
+          <!-- 🎃 Тыквы -->
+          <div class="settings-group hidden" data-settings-group="pumpkins">
+            <div class="setting-row">
+              <span id="setting-skin-label">Скин тыкв</span>
+              <select id="pumpkin-skin-select" class="dark-select"></select>
+            </div>
+
+            <div class="setting-row">
+              <span id="setting-pop-power-label">Сила лопанья тыкв</span>
+              <div class="music-controls">
+                <input type="range" id="pop-power-slider" min="1" max="10" value="1" class="mini-slider" />
+                <span id="pop-power-value" class="mini-value">1x</span>
+              </div>
+            </div>
+
+            <div class="setting-row">
+              <span data-i18n="funGrow">Тыква растёт во время работы</span>
+              <button type="button" class="mini-pill-btn" data-fun-toggle="growPumpkin">🔊 ВКЛ</button>
+            </div>
+            <div class="setting-row">
+              <span data-i18n="funStains">Пятна от брызг остаются</span>
+              <button type="button" class="mini-pill-btn" data-fun-toggle="stains">🔊 ВКЛ</button>
+            </div>
+            <div class="setting-row">
+              <span data-i18n="funGolden">Золотые тыквы (шанс 1 к 50)</span>
+              <button type="button" class="mini-pill-btn" data-fun-toggle="golden">🔊 ВКЛ</button>
+            </div>
+            <div class="setting-row">
+              <span data-i18n="funCombo">Комбо при быстром лопании</span>
+              <button type="button" class="mini-pill-btn" data-fun-toggle="combo">🔊 ВКЛ</button>
             </div>
           </div>
 
-          <div class="setting-row">
-            <span id="setting-leaves-label">Падающие листья (0–8)</span>
-            <div class="stepper-inline">
-              <button type="button" id="btn-leaves-minus" class="count-btn">−</button>
-              <span id="leaves-count-val" class="mini-value">2</span>
-              <button type="button" id="btn-leaves-plus" class="count-btn">+</button>
+          <!-- ⏱ Фокус -->
+          <div class="settings-group hidden" data-settings-group="focus">
+            <div class="setting-row">
+              <span data-i18n="funPomodoro">Режим помидоро (авто-перерыв)</span>
+              <button type="button" class="mini-pill-btn" data-fun-toggle="pomodoro">🔊 ВКЛ</button>
+            </div>
+            <div class="setting-row">
+              <span data-i18n="funPomodoroWork">Работа, мин</span>
+              <div class="stepper-inline">
+                <button type="button" class="count-btn" data-fun-step="pomodoroWork" data-dir="-1" data-min="5" data-max="90" data-step="5">−</button>
+                <span class="mini-value" data-fun-value="pomodoroWork"></span>
+                <button type="button" class="count-btn" data-fun-step="pomodoroWork" data-dir="1" data-min="5" data-max="90" data-step="5">+</button>
+              </div>
+            </div>
+            <div class="setting-row">
+              <span data-i18n="funPomodoroBreak">Перерыв, мин</span>
+              <div class="stepper-inline">
+                <button type="button" class="count-btn" data-fun-step="pomodoroBreak" data-dir="-1" data-min="1" data-max="30" data-step="1">−</button>
+                <span class="mini-value" data-fun-value="pomodoroBreak"></span>
+                <button type="button" class="count-btn" data-fun-step="pomodoroBreak" data-dir="1" data-min="1" data-max="30" data-step="1">+</button>
+              </div>
+            </div>
+            <div class="setting-row">
+              <span data-i18n="funNotifications">Уведомления Windows</span>
+              <button type="button" class="mini-pill-btn" data-fun-toggle="notifications">🔊 ВКЛ</button>
+            </div>
+            <div class="setting-row">
+              <span data-i18n="funAchievements">Достижения</span>
+              <button type="button" class="mini-pill-btn" data-fun-toggle="achievements">🔊 ВКЛ</button>
+            </div>
+            <div class="setting-row">
+              <span data-i18n="funStreak">Серия дней подряд</span>
+              <button type="button" class="mini-pill-btn" data-fun-toggle="streak">🔊 ВКЛ</button>
             </div>
           </div>
 
-          <div class="setting-row">
-            <span id="setting-rain-label">Дождь и капли на стекле</span>
-            <div class="music-controls">
-              <input type="range" id="rain-power-slider" min="0" max="100" value="0" class="mini-slider" />
-              <span id="rain-power-value" class="mini-value">0%</span>
+          <!-- ⚙ Система -->
+          <div class="settings-group hidden" data-settings-group="system">
+            <div class="setting-row">
+              <span id="setting-lang-label">Язык интерфейса</span>
+              <button type="button" id="btn-lang" class="mini-pill-btn">🌐 RU</button>
             </div>
-          </div>
-          <div class="setting-row">
-            <span id="setting-rain-volume-label">Шум дождя (громкость)</span>
-            <div class="music-controls">
-              <input type="range" id="rain-volume-slider" min="0" max="100" value="50" class="mini-slider" />
-              <span id="rain-volume-value" class="mini-value">50%</span>
+
+            <div class="setting-row">
+              <span id="setting-check-update-label">Автообновление</span>
+              <div class="stepper-inline">
+                <span id="update-check-status" class="setting-sublabel"></span>
+                <button type="button" id="btn-check-update" class="mini-pill-btn">🔄 Проверить обновления</button>
+              </div>
             </div>
-          </div>
-          <div class="setting-row">
-            <span id="setting-mist-label">Сила тумана</span>
-            <div class="music-controls">
-              <input type="range" id="mist-power-slider" min="0" max="100" value="70" class="mini-slider" />
-              <span id="mist-power-value" class="mini-value">70%</span>
+
+            <div class="setting-row">
+              <span data-i18n="settingExport">Сохранение в файл</span>
+              <div class="stepper-inline">
+                <button type="button" id="btn-export-save" class="mini-pill-btn" data-i18n="exportBtn">📤 Экспорт</button>
+                <button type="button" id="btn-import-save" class="mini-pill-btn" data-i18n="importBtn">📥 Импорт</button>
+                <input type="file" id="import-save-input" accept="application/json,.json" class="hidden" />
+              </div>
             </div>
-          </div>
 
-          <div class="setting-row">
-            <span id="setting-lightning-freq-label">Частота молний</span>
-            <div class="music-controls">
-              <input type="range" id="lightning-freq-slider" min="0" max="100" value="0" class="mini-slider" />
-              <span id="lightning-freq-value" class="mini-value">ВЫКЛ</span>
+            <div class="setting-row">
+              <span id="setting-controls-label">Управление и правила</span>
+              <button type="button" id="btn-open-controls" class="mini-pill-btn">🎮 Управление</button>
             </div>
-          </div>
 
-          <div class="setting-row">
-            <span id="setting-thunder-vol-label">Громкость грома</span>
-            <div class="music-controls">
-              <input type="range" id="thunder-vol-slider" min="0" max="100" value="50" class="mini-slider" />
-              <span id="thunder-vol-value" class="mini-value">50%</span>
+            <div class="setting-row">
+              <span id="setting-about-label">Информация</span>
+              <button type="button" id="btn-open-about" class="mini-pill-btn">📜 О программе</button>
             </div>
-          </div>
 
-          <div class="setting-row">
-            <span id="setting-forest-chime-label">Ворон в лесу (crow.wav)</span>
-            <button type="button" id="btn-forest-chime" class="mini-pill-btn">🔊 ВКЛ</button>
-          </div>
-
-          <div class="setting-row">
-            <span id="setting-forest-chime-interval-label">Крик ворона каждые (мин)</span>
-            <div class="stepper-inline">
-              <button type="button" id="btn-chime-interval-minus" class="count-btn">−</button>
-              <span id="chime-interval-val" class="mini-value">10 мин</span>
-              <button type="button" id="btn-chime-interval-plus" class="count-btn">+</button>
+            <div class="setting-row">
+              <span id="setting-support-label">Поддержать автора</span>
+              <button type="button" id="btn-support-author" class="mini-pill-btn">🧡 Boosty</button>
             </div>
-          </div>
 
-          <div class="setting-row">
-            <span id="setting-bg-label">Режим просмотра фона (H)</span>
-            <button type="button" id="btn-menu-zen" class="mini-pill-btn">🌲 Фон</button>
-          </div>
-
-          <div class="setting-row">
-            <span id="setting-custom-bg-label">Свой фон</span>
-            <div class="stepper-inline">
-              <button type="button" id="btn-choose-bg" class="mini-pill-btn">🖼 Выбрать</button>
-              <button type="button" id="btn-reset-bg" class="mini-pill-btn hidden">↺ Сброс</button>
-              <input type="file" id="custom-bg-input" accept="image/*" class="hidden" />
+            <div class="setting-row">
+              <span id="setting-reset-defaults-label">Сброс настроек</span>
+              <button type="button" id="btn-reset-defaults" class="mini-pill-btn">↺ По умолчанию</button>
             </div>
-          </div>
 
-          <div class="setting-row">
-            <span id="setting-check-update-label">Автообновление</span>
-            <div class="stepper-inline">
-              <span id="update-check-status" class="setting-sublabel"></span>
-              <button type="button" id="btn-check-update" class="mini-pill-btn">🔄 Проверить обновления</button>
+            <div class="setting-row">
+              <span id="setting-exit-label">Завершение работы</span>
+              <button type="button" id="btn-menu-exit" class="mini-pill-btn">⏻ Выход</button>
             </div>
-          </div>
 
-          <div class="setting-row">
-            <span id="setting-controls-label">Управление и правила</span>
-            <button type="button" id="btn-open-controls" class="mini-pill-btn">🎮 Управление</button>
-          </div>
-
-          <div class="setting-row">
-            <span id="setting-about-label">Информация</span>
-            <button type="button" id="btn-open-about" class="mini-pill-btn">📜 О программе</button>
-          </div>
-
-          <div class="setting-row">
-            <span id="setting-reset-defaults-label">Сброс настроек</span>
-            <button type="button" id="btn-reset-defaults" class="mini-pill-btn">↺ По умолчанию</button>
-          </div>
-
-          <div class="setting-row">
-            <span id="setting-exit-label">Завершение работы</span>
-            <button type="button" id="btn-menu-exit" class="mini-pill-btn">⏻ Выход</button>
+            <p id="setting-copyright" class="app-copyright">© 2026 Vestimo Studio. Все права защищены. Программу можно бесплатно скачивать и использовать. Копировать, изменять, продавать и распространять её без письменного разрешения автора нельзя.</p>
           </div>
         </div>
 
@@ -228,7 +378,12 @@
 
         <div class="topbar-meta">
           <span id="app-start-time" class="meta-chip">Старт: --:--</span>
-          <button type="button" id="fire-total-minutes" class="meta-chip fire-chip" title="Цель и дозор ворона">🔥 0 мин</button>
+          <button type="button" id="fire-total-minutes" class="meta-chip fire-chip" title="Цель и дозор ворона">
+            <span id="fire-chip-text">🔥 0 мин</span>
+            <span id="pumpky-goal-bar" class="goal-bar"><span id="pumpky-goal-fill" class="goal-bar-fill"></span></span>
+          </button>
+          <span id="streak-chip" class="meta-chip streak-chip hidden"></span>
+          <button type="button" id="pomodoro-chip" class="meta-chip pomodoro-chip hidden"></button>
           <span id="save-status" class="meta-chip save-chip">Автосохранение включено</span>
         </div>
       </div>
@@ -324,35 +479,32 @@
 
   <!-- Модальное окно «Статистика» -->
   <div id="stats-modal" class="confirm-modal hidden">
-    <div class="confirm-card summary-card">
-      <h2 id="stats-modal-title" class="modal-title">📊 Статистика</h2>
-      <p id="stats-modal-sub" class="modal-subtitle">Прогресс и время работы за сессию и всё время.</p>
+    <div class="confirm-card summary-card stats-card">
+      <h2 id="stats-modal-title" class="modal-title" data-i18n="statsTitle">📊 Статистика</h2>
+      <p id="stats-modal-sub" class="modal-subtitle" data-i18n="statsSub">Сессия, сегодня, неделя и достижения.</p>
 
-      <div class="summary-stats">
-        <div class="summary-row">
-          <span>Закрыто тыкв (сессия)</span>
-          <strong id="stats-session-done">0 / 0</strong>
-        </div>
-        <div class="summary-row">
-          <span>Время фокуса (сессия)</span>
-          <strong id="stats-session-time">00:00:00</strong>
-        </div>
-        <div class="summary-row">
-          <span>Цель сессии</span>
-          <strong id="stats-goal-progress">Не задана</strong>
-        </div>
-        <div class="summary-row">
-          <span>Всего закрыто тыкв</span>
-          <strong id="stats-all-done">0</strong>
-        </div>
-        <div class="summary-row">
-          <span>Всего минут в фокусе</span>
-          <strong id="stats-all-minutes">0 мин</strong>
-        </div>
+      <div class="stats-grid">
+        <div class="stats-tile"><span data-i18n="statsSessionDone">Тыквы (сессия)</span><strong id="stats-session-done">0 / 0</strong></div>
+        <div class="stats-tile"><span data-i18n="statsSessionTime">Фокус (сессия)</span><strong id="stats-session-time">00:00:00</strong></div>
+        <div class="stats-tile"><span data-i18n="statsGoal">Цель</span><strong id="stats-goal-progress">—</strong></div>
+        <div class="stats-tile"><span data-i18n="statsToday">Сегодня</span><strong id="stats-today">0</strong></div>
+        <div class="stats-tile"><span data-i18n="statsStreak">Серия</span><strong id="stats-streak">0</strong></div>
+        <div class="stats-tile"><span data-i18n="statsGolden">Золотых тыкв</span><strong id="stats-golden">0</strong></div>
+        <div class="stats-tile"><span data-i18n="statsAllDone">Всего тыкв</span><strong id="stats-all-done">0</strong></div>
+        <div class="stats-tile"><span data-i18n="statsAllMinutes">Всего минут</span><strong id="stats-all-minutes">0</strong></div>
+        <div class="stats-tile stats-tile-wide"><span data-i18n="statsFavTrack">Любимый трек</span><strong id="stats-fav-track">—</strong></div>
+        <div class="stats-tile stats-tile-wide"><span data-i18n="statsFavSkin">Любимый скин</span><strong id="stats-fav-skin">—</strong></div>
       </div>
 
-      <div class="modal-actions" style="margin-top: 14px;">
-        <button type="button" id="btn-stats-close" class="primary-btn compact-btn">Закрыть</button>
+      <div class="stats-section-title" data-i18n="statsWeek">Последние 7 дней (мин)</div>
+      <div id="stats-week-chart" class="stats-week-chart"></div>
+
+      <div class="stats-section-title" data-i18n="statsAchievements">Достижения</div>
+      <div id="stats-achievements" class="stats-achievements"></div>
+
+      <div class="modal-actions" style="margin-top: 12px;">
+        <button type="button" id="btn-stats-clear-history" class="secondary-btn compact-btn" data-i18n="statsClear">🗑 Сбросить историю</button>
+        <button type="button" id="btn-stats-close" class="primary-btn compact-btn" data-i18n="statsClose">Закрыть</button>
       </div>
     </div>
   </div>
@@ -377,6 +529,8 @@
         Программа построена на технике «помидоро»: работаешь короткими фокусированными подходами без отвлечений, а затем делаешь паузу, чтобы держать темп и не выгореть.
       </p>
       <a href="https://t.me/vestimo13" target="_blank" rel="noopener noreferrer" class="about-contact-badge">@vestimo13</a>
+      <p id="about-copyright" class="app-copyright">© 2026 Vestimo Studio. Все права защищены. Программу можно бесплатно скачивать и использовать. Копировать, изменять, продавать и распространять её без письменного разрешения автора нельзя.</p>
+      <p id="about-music" class="app-copyright"></p>
       <div class="modal-actions">
         <button type="button" id="btn-about-back" class="secondary-btn">← Вернуться</button>
       </div>
@@ -485,5 +639,6 @@
   <script src="pumpky-features.js"></script>
   <script src="pumpky-extras.js"></script>
   <script src="lightning-effect.js"></script>
+  <script src="pumpky-visuals.js"></script>
 </body>
 </html>

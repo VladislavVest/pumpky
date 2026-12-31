@@ -32,16 +32,16 @@ body {
   z-index: 0;
   background:
     linear-gradient(180deg, rgba(8, 11, 19, 0.12) 0%, rgba(8, 11, 19, 0.3) 100%),
-    url('Sourses/img/back.png') center center / cover no-repeat;
+    url('Sources/img/back.png') center center / cover no-repeat;
 }
 
 
 
-/* --- Живое дыхание света вокруг луны --- */
+/* --- Живое дыхание света вокруг луны (центр совпадает с луной на back.png: 1005 × 115) --- */
 .moon {
   position: absolute;
-  top: 10px;
-  right: 65px;
+  top: 20px;
+  right: 60px;
   width: 190px;
   height: 190px;
   border-radius: 50%;
@@ -67,36 +67,6 @@ body {
   50% {
     transform: translate(-6px, 4px) scale(1.18);
     opacity: 1;
-  }
-}
-
-/* --- Плывущие облака в небе --- */
-.clouds-animated {
-  position: absolute;
-  top: 10px;
-  left: -35%;
-  width: 170%;
-  height: 230px;
-  z-index: 3;
-  filter: blur(14px);
-  opacity: 0.9;
-  background:
-    radial-gradient(ellipse 14% 28% at 15% 35%, rgba(220, 236, 255, 0.45), transparent 70%),
-    radial-gradient(ellipse 18% 34% at 38% 25%, rgba(190, 215, 245, 0.42), transparent 72%),
-    radial-gradient(ellipse 15% 26% at 62% 40%, rgba(230, 242, 255, 0.44), transparent 70%),
-    radial-gradient(ellipse 19% 32% at 85% 30%, rgba(195, 220, 248, 0.40), transparent 72%);
-  animation: cloudsMoveLive 28s linear infinite;
-}
-
-@keyframes cloudsMoveLive {
-  0% {
-    transform: translateX(0);
-  }
-  50% {
-    transform: translateX(14%);
-  }
-  100% {
-    transform: translateX(0);
   }
 }
 
@@ -1185,6 +1155,15 @@ body {
   margin-bottom: 10px;
 }
 
+/* Строка об авторских правах (⚙ Система и «О программе») */
+.app-copyright {
+  margin: 14px 0;
+  font-size: 11px;
+  line-height: 1.45;
+  color: rgba(253, 230, 138, 0.55);
+  text-align: center;
+}
+
 .about-contact-badge {
   display: inline-block;
   margin: 4px auto 16px;
@@ -1930,47 +1909,6 @@ body {
   display: none;
 }
 
-.card-note-btn {
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  background: rgba(255, 255, 255, 0.04);
-  color: rgba(241, 245, 249, 0.65);
-  border-radius: 8px;
-  padding: 2px 6px;
-  font-size: 11px;
-  line-height: 1.2;
-  cursor: pointer;
-  opacity: 0.65;
-  transition: opacity 0.2s ease, background 0.2s ease, border-color 0.2s ease, transform 0.15s ease;
-}
-
-.card-note-btn:hover,
-.card-note-btn.has-note {
-  opacity: 1;
-  border-color: rgba(251, 191, 36, 0.45);
-  background: rgba(251, 191, 36, 0.14);
-}
-
-.card-note-btn:active {
-  transform: scale(0.94);
-}
-
-.card-note-input {
-  width: 100%;
-  margin-top: 6px;
-  padding: 5px 8px;
-  border-radius: 8px;
-  border: 1px solid rgba(251, 191, 36, 0.4);
-  background: rgba(10, 14, 24, 0.85);
-  color: #fff7ed;
-  font-size: 11.5px;
-  outline: none;
-  box-sizing: border-box;
-}
-
-.card-note-input::placeholder {
-  color: rgba(226, 232, 240, 0.45);
-}
-
 /* 4. Модальное окно раздела «Управление» */
 .controls-modal-card {
   max-width: 640px;
@@ -2238,27 +2176,6 @@ body {
   display: none;
 }
 
-
-/* --- Усиленное сияние луны --- */
-.moon {
-  position: absolute;
-  top: 10px;
-  right: 65px;
-  width: 190px;
-  height: 190px;
-  border-radius: 50%;
-  pointer-events: none;
-  z-index: 4;
-  background: radial-gradient(
-    circle,
-    rgba(255, 246, 204, 0.58) 0%,
-    rgba(248, 212, 122, 0.28) 40%,
-    rgba(245, 208, 118, 0.08) 64%,
-    transparent 76%
-  );
-  filter: blur(4px);
-  animation: moonGlowCycle 7s ease-in-out infinite;
-}
 
 /* --- Хаотичные капли дождя: прилипают и стекают по экрану --- */
 .rain-drops-layer {
@@ -2740,76 +2657,6 @@ input[type="range"]::-moz-range-thumb {
 }
 
 
-/* --- Молнии и гром (независимо от дождя) --- */
-.lightning-layer {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  z-index: 6;
-  overflow: hidden;
-}
-
-.lightning-flash {
-  position: fixed;
-  inset: 0;
-  pointer-events: none;
-  opacity: 0;
-  background:
-    radial-gradient(ellipse 75% 48% at 55% 12%, rgba(224, 242, 254, 0.55), rgba(125, 211, 252, 0.18) 48%, transparent 75%),
-    linear-gradient(180deg, rgba(219, 234, 254, 0.24) 0%, rgba(15, 23, 42, 0.04) 65%, transparent 100%);
-  animation: lightningSkyFlash var(--flash-dur, 0.55s) ease-out forwards;
-}
-
-@keyframes lightningSkyFlash {
-  0% {
-    opacity: 0;
-  }
-  12% {
-    opacity: var(--flash-peak, 0.72);
-  }
-  24% {
-    opacity: calc(var(--flash-peak, 0.72) * 0.22);
-  }
-  38% {
-    opacity: calc(var(--flash-peak, 0.72) * 0.9);
-  }
-  100% {
-    opacity: 0;
-  }
-}
-
-.lightning-bolt-svg {
-  position: fixed;
-  top: 0;
-  left: var(--bolt-x, 50%);
-  width: 220px;
-  height: 420px;
-  margin-left: -110px;
-  pointer-events: none;
-  filter:
-    drop-shadow(0 0 10px rgba(224, 242, 254, 0.95))
-    drop-shadow(0 0 26px rgba(56, 189, 248, 0.75));
-  animation: lightningBoltFade var(--flash-dur, 0.55s) ease-out forwards;
-}
-
-@keyframes lightningBoltFade {
-  0% {
-    opacity: 0;
-  }
-  10% {
-    opacity: 1;
-  }
-  26% {
-    opacity: 0.25;
-  }
-  40% {
-    opacity: 0.95;
-  }
-  100% {
-    opacity: 0;
-  }
-}
-
 #lightning-freq-slider {
   width: 92px;
   --slider-fill: #e0f2fe;
@@ -2822,4 +2669,929 @@ input[type="range"]::-moz-range-thumb {
   --slider-fill: #818cf8;
   --slider-glow: rgba(129, 140, 248, 0.48);
   --thumb-border: #e0e7ff;
+}
+
+/* =====================================================================
+   v1.3.0 — подвкладки настроек, звук, фишки
+   ===================================================================== */
+
+/* --- Подвкладки настроек --- */
+.settings-subtabs {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 4px;
+  padding: 3px;
+  margin-bottom: 8px;
+  border-radius: 10px;
+  background: rgba(10, 14, 24, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  flex-shrink: 0;
+}
+
+.settings-subtab {
+  padding: 5px 4px;
+  border: none;
+  border-radius: 7px;
+  background: transparent;
+  color: #aeb8cc;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.settings-subtab:hover {
+  color: #f8fafc;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+.settings-subtab.active {
+  color: #fff3c4;
+  background: rgba(255, 159, 67, 0.22);
+  box-shadow: inset 0 0 0 1px rgba(255, 177, 66, 0.55);
+}
+
+.settings-group {
+  display: flex;
+  flex-direction: column;
+  gap: 4.5px;
+}
+
+.settings-group.hidden {
+  display: none;
+}
+
+/* Одинаковая высота окна на всех вкладках, чтобы меню не прыгало */
+#panel-settings .settings-list {
+  min-height: 54vh;
+}
+
+.mini-pill-btn.is-off {
+  border-color: rgba(248, 113, 113, 0.45);
+  background: rgba(127, 29, 29, 0.28);
+  color: #fca5a5;
+}
+
+.mini-pill-btn.is-armed,
+.secondary-btn.is-armed {
+  border-color: rgba(248, 113, 113, 0.8);
+  background: rgba(185, 28, 28, 0.45);
+  color: #fff;
+}
+
+#master-vol-slider {
+  --slider-fill: #fde68a;
+  --slider-glow: rgba(253, 230, 138, 0.5);
+}
+
+/* --- Плашка 🔥 с полоской цели --- */
+#fire-total-minutes {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: stretch;
+  line-height: 1.25;
+}
+
+.goal-bar {
+  display: none;
+  width: 100%;
+  height: 3px;
+  margin-top: 3px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+#fire-total-minutes.has-goal .goal-bar {
+  display: block;
+}
+
+.goal-bar-fill {
+  display: block;
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #ff7a18, #ffd166);
+  transition: width 0.25s ease;
+}
+
+#fire-total-minutes.is-goal-done .goal-bar-fill {
+  background: linear-gradient(90deg, #22c55e, #bbf7d0);
+}
+
+.streak-chip {
+  color: #fde68a;
+  border-color: rgba(250, 204, 21, 0.4);
+}
+
+.pomodoro-chip {
+  cursor: pointer;
+  color: #fecaca;
+  border-color: rgba(248, 113, 113, 0.5);
+  background: rgba(127, 29, 29, 0.35);
+  font-variant-numeric: tabular-nums;
+}
+
+.pomodoro-chip.is-break {
+  color: #bae6fd;
+  border-color: rgba(125, 211, 252, 0.5);
+  background: rgba(12, 74, 110, 0.4);
+}
+
+#btn-alarm-top {
+  font-variant-numeric: tabular-nums;
+}
+
+#btn-alarm-top.is-active {
+  border-color: rgba(125, 211, 252, 0.7);
+  background: rgba(14, 116, 144, 0.35);
+}
+
+/* --- Баннер перерыва помидоро --- */
+.pomodoro-break-banner {
+  position: fixed;
+  top: 62px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 66;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 9px 16px;
+  border-radius: 14px;
+  background: linear-gradient(155deg, rgba(12, 74, 110, 0.92), rgba(15, 23, 42, 0.95));
+  border: 1px solid rgba(125, 211, 252, 0.55);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+  color: #e0f2fe;
+  font-weight: 700;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+
+.pomodoro-break-banner.hidden {
+  display: none;
+}
+
+/* --- Тосты (достижения, золотая тыква, помидоро) --- */
+.pumpky-toast-wrap {
+  position: fixed;
+  left: 50%;
+  bottom: 22px;
+  transform: translateX(-50%);
+  z-index: 120;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  pointer-events: none;
+}
+
+.pumpky-toast {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 240px;
+  max-width: 420px;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: linear-gradient(155deg, rgba(28, 36, 58, 0.97), rgba(16, 21, 35, 0.98));
+  border: 1px solid rgba(255, 177, 66, 0.55);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.6), 0 0 18px rgba(255, 159, 67, 0.25);
+  color: #fff7ed;
+  opacity: 0;
+  transform: translateY(16px) scale(0.96);
+  transition: opacity 0.35s ease, transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.pumpky-toast.visible {
+  opacity: 1;
+  transform: translateY(0) scale(1);
+}
+
+.pumpky-toast-icon {
+  font-size: 24px;
+}
+
+.pumpky-toast-body {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 12.5px;
+}
+
+.pumpky-toast-body small {
+  color: #cbd5e1;
+  font-size: 11px;
+}
+
+/* --- Окно статистики --- */
+.stats-card .modal-actions {
+  flex-direction: row;
+  justify-content: center;
+  gap: 10px;
+}
+
+.stats-card {
+  width: 560px;
+  max-width: calc(100vw - 40px);
+  max-height: 94vh;
+  overflow-y: auto;
+}
+
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.stats-tile {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 7px 9px;
+  border-radius: 10px;
+  background: rgba(11, 14, 23, 0.58);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  text-align: left;
+  min-width: 0;
+}
+
+.stats-tile span {
+  font-size: 10.5px;
+  color: #aeb8cc;
+}
+
+.stats-tile strong {
+  font-size: 13px;
+  color: #fff3c4;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+
+.stats-tile-wide {
+  grid-column: span 3;
+  flex-direction: row;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.stats-tile-wide + .stats-tile-wide {
+  margin-top: -2px;
+}
+
+.stats-section-title {
+  margin: 12px 0 6px;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: #ffb142;
+  text-align: left;
+}
+
+.stats-section-title.hidden {
+  display: none;
+}
+
+.stats-week-chart {
+  display: grid;
+  grid-template-columns: repeat(7, 1fr);
+  gap: 8px;
+  align-items: end;
+  height: 100px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  background: rgba(11, 14, 23, 0.5);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.week-col {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 3px;
+  height: 100%;
+}
+
+.week-bar {
+  width: 70%;
+  border-radius: 5px 5px 2px 2px;
+  background: linear-gradient(180deg, #ffb142, #c2410c);
+  box-shadow: 0 0 8px rgba(255, 159, 67, 0.3);
+}
+
+.week-col.is-today .week-bar {
+  background: linear-gradient(180deg, #fde68a, #f97316);
+}
+
+.week-val {
+  font-size: 9.5px;
+  color: #fde68a;
+  min-height: 11px;
+}
+
+.week-label {
+  font-size: 10px;
+  color: #aeb8cc;
+}
+
+.stats-achievements {
+  display: grid;
+  grid-template-columns: repeat(9, 1fr);
+  gap: 6px;
+}
+
+.stats-achievements.hidden {
+  display: none;
+}
+
+.ach-badge {
+  aspect-ratio: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  font-size: 20px;
+  background: rgba(11, 14, 23, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.06);
+  filter: grayscale(1);
+  opacity: 0.45;
+  cursor: help;
+}
+
+.ach-badge.is-unlocked {
+  filter: none;
+  opacity: 1;
+  border-color: rgba(250, 204, 21, 0.55);
+  box-shadow: 0 0 10px rgba(250, 204, 21, 0.25);
+}
+
+/* --- Молния: оверлей вспышки (раньше стили были в JS) --- */
+.lightning-flash-overlay {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 9998;
+  opacity: 0;
+  background: radial-gradient(circle at 50% 15%, rgba(224, 242, 254, 0.92), rgba(186, 230, 253, 0.45) 45%, rgba(15, 23, 42, 0) 80%);
+  transition: opacity 70ms ease-out;
+  mix-blend-mode: screen;
+}
+
+/* --- Тыква растёт во время работы и свечка через 25 минут --- */
+.pumpkin-body {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transform: scale(calc(1 + var(--grow, 0) * 0.14));
+  filter: brightness(calc(1 + var(--grow, 0) * 0.22)) saturate(calc(1 + var(--grow, 0) * 0.2));
+  transition: transform 1.2s ease, filter 1.2s ease;
+}
+
+.pumpkin-card.has-candle .pumpkin-body::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 58%;
+  width: 26px;
+  height: 26px;
+  margin: -13px 0 0 -13px;
+  border-radius: 50%;
+  pointer-events: none;
+  background: radial-gradient(circle, rgba(255, 247, 200, 0.95) 0%, rgba(253, 186, 116, 0.65) 35%, transparent 70%);
+  mix-blend-mode: screen;
+  animation: candleFlicker 1.6s ease-in-out infinite;
+}
+
+@keyframes candleFlicker {
+  0%, 100% { opacity: 0.75; transform: scale(1); }
+  30% { opacity: 1; transform: scale(1.12); }
+  55% { opacity: 0.6; transform: scale(0.94); }
+  80% { opacity: 0.95; transform: scale(1.06); }
+}
+
+/* --- Зимняя шапка --- */
+.pumpkin-hat {
+  position: absolute;
+  top: -12px;
+  left: 50%;
+  margin-left: -19px;
+  transform: rotate(-8deg);
+  pointer-events: none;
+}
+
+/* --- Золотая тыква --- */
+.pumpkin-visual.is-golden .pumpkin-body > svg:first-child {
+  filter: sepia(1) saturate(5) hue-rotate(-12deg) brightness(1.15) drop-shadow(0 0 8px rgba(250, 204, 21, 0.85)) !important;
+}
+
+.pumpkin-card.popped .pumpkin-visual.is-golden .pumpkin-body > svg:first-child {
+  filter: sepia(1) saturate(3) hue-rotate(-12deg) brightness(0.9) !important;
+}
+
+.golden-sparkles {
+  position: absolute;
+  left: 50%;
+  top: 40px;
+  width: 0;
+  height: 0;
+  pointer-events: none;
+  z-index: 35;
+}
+
+.golden-sparkles span {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  margin: -3px;
+  border-radius: 50%;
+  background: #fde047;
+  box-shadow: 0 0 10px #facc15;
+  animation: goldenSpark 1.4s ease-out forwards;
+}
+
+@keyframes goldenSpark {
+  0% { transform: rotate(var(--a)) translateX(0) scale(1); opacity: 1; }
+  100% { transform: rotate(var(--a)) translateX(var(--d)) scale(0.2); opacity: 0; }
+}
+
+/* --- Пятна от брызг под лопнутой тыквой --- */
+.pumpkin-card {
+  position: relative;
+}
+
+.pumpkin-stain {
+  position: absolute;
+  left: 50%;
+  top: 52px;
+  width: 120px;
+  height: 40px;
+  margin-left: -60px;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.55;
+  background:
+    radial-gradient(ellipse 34% 40% at 50% 55%, var(--stain-col) 0 70%, transparent 72%),
+    radial-gradient(ellipse 18% 26% at 20% 60%, var(--stain-col) 0 65%, transparent 68%),
+    radial-gradient(ellipse 16% 24% at 80% 52%, var(--stain-col) 0 65%, transparent 68%),
+    radial-gradient(circle 5px at 7% 35%, var(--stain-col) 0 90%, transparent 100%),
+    radial-gradient(circle 4px at 93% 30%, var(--stain-col) 0 90%, transparent 100%),
+    radial-gradient(circle 3px at 32% 12%, var(--stain-col) 0 90%, transparent 100%),
+    radial-gradient(circle 3px at 70% 90%, var(--stain-col) 0 90%, transparent 100%);
+  transform: rotate(var(--stain-rot, 0deg)) scale(var(--stain-scale, 1));
+  filter: blur(0.5px) saturate(0.85);
+}
+
+.pumpkin-card > .pumpkin-visual,
+.pumpkin-card > .timer-pill,
+.pumpkin-card > .task-field-wrap,
+.pumpkin-card > .done-time-box {
+  position: relative;
+  z-index: 1;
+}
+
+/* --- Комбо --- */
+.combo-label {
+  position: absolute;
+  left: 50%;
+  top: 18px;
+  z-index: 40;
+  transform: translateX(-50%);
+  font-family: 'Unbounded', 'Comfortaa', sans-serif;
+  font-size: 22px;
+  font-weight: 800;
+  color: #fde047;
+  text-shadow: 0 0 10px rgba(250, 204, 21, 0.9), 0 2px 0 #9a3412;
+  pointer-events: none;
+  animation: comboRise 1.3s ease-out forwards;
+}
+
+@keyframes comboRise {
+  0% { opacity: 0; transform: translate(-50%, 10px) scale(0.6); }
+  20% { opacity: 1; transform: translate(-50%, 0) scale(1.25); }
+  100% { opacity: 0; transform: translate(-50%, -34px) scale(1); }
+}
+
+/* --- Времена года: снег, лепестки, зелёные листья --- */
+.falling-leaf.is-petal {
+  background: linear-gradient(135deg, #fbcfe8, #f472b6);
+  box-shadow: 0 0 8px rgba(244, 114, 182, 0.35);
+}
+
+.falling-leaf.is-green {
+  background: linear-gradient(135deg, #86efac, #15803d);
+  box-shadow: 0 0 8px rgba(134, 239, 172, 0.3);
+}
+
+.falling-leaf.is-snow {
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffffff 0%, rgba(241, 245, 249, 0.85) 60%, rgba(241, 245, 249, 0) 100%);
+  box-shadow: 0 0 6px rgba(255, 255, 255, 0.5);
+}
+
+@keyframes snowFall {
+  0% {
+    transform: translate(var(--snow-x, 300px), -16px);
+    opacity: 0;
+  }
+  8% {
+    opacity: 0.9;
+  }
+  50% {
+    transform: translate(calc(var(--snow-x, 300px) + var(--snow-drift, 20px)), 370px);
+  }
+  92% {
+    opacity: 0.8;
+  }
+  100% {
+    transform: translate(calc(var(--snow-x, 300px) - var(--snow-drift, 20px)), 750px);
+    opacity: 0;
+  }
+}
+
+/* --- День и ночь --- */
+.stars-layer {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 2;
+  opacity: 0;
+  transition: opacity 3s ease;
+}
+
+.star {
+  position: absolute;
+  width: var(--star-size, 2px);
+  height: var(--star-size, 2px);
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 0 4px rgba(255, 255, 255, 0.8);
+  animation: starTwinkle var(--twinkle-dur, 4s) ease-in-out var(--twinkle-delay, 0s) infinite;
+}
+
+@keyframes starTwinkle {
+  0%, 100% { opacity: 0.25; }
+  50% { opacity: 1; }
+}
+
+.tod-tint {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 3;
+  opacity: 0;
+  transition: opacity 3s ease, background 3s ease;
+}
+
+.scene-bg {
+  transition: filter 3s ease;
+}
+
+body.tod-night .stars-layer { opacity: 0.85; }
+body.tod-dusk .stars-layer,
+body.tod-dawn .stars-layer { opacity: 0.3; }
+
+body.tod-night .scene-bg { filter: brightness(0.9) saturate(0.95); }
+body.tod-day .scene-bg { filter: brightness(1.18) saturate(1.12); }
+
+body.tod-dawn .tod-tint {
+  opacity: 1;
+  background: linear-gradient(180deg, rgba(251, 146, 160, 0.16) 0%, rgba(253, 186, 116, 0.1) 45%, transparent 80%);
+}
+
+body.tod-day .tod-tint {
+  opacity: 1;
+  background: linear-gradient(180deg, rgba(186, 230, 253, 0.12) 0%, transparent 60%);
+}
+
+body.tod-dusk .tod-tint {
+  opacity: 1;
+  background: linear-gradient(180deg, rgba(251, 146, 60, 0.18) 0%, rgba(168, 85, 247, 0.1) 50%, transparent 85%);
+}
+
+/* --- Фаза луны --- */
+.moon-wrap {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 4;
+  transition: opacity 3s ease;
+}
+
+/* Тень диска луны. Подогнано под луну на Sources/img/back.png (окно 1160×740, фон cover).
+   Если сменишь картинку фона — поправь --moon-x / --moon-y / --moon-size. */
+.moon-shadow {
+  --moon-size: 88px;
+  --moon-x: 1005px;
+  --moon-y: 115px;
+  position: absolute;
+  left: calc(var(--moon-x) - var(--moon-size) / 2);
+  top: calc(var(--moon-y) - var(--moon-size) / 2);
+  width: var(--moon-size);
+  height: var(--moon-size);
+  border-radius: 50%;
+  overflow: hidden;
+  pointer-events: none;
+  z-index: 4;
+}
+
+.moon-shadow::before {
+  content: "";
+  position: absolute;
+  inset: -2px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 50%, rgba(22, 28, 62, 0.9) 0%, rgba(22, 28, 62, 0.82) 70%, rgba(22, 28, 62, 0.55) 100%);
+  transform: translateX(var(--shadow-shift, 100%));
+  filter: blur(2.5px);
+}
+
+/* --- Туман расходится от мыши --- */
+.mist.is-mouse-reactive {
+  -webkit-mask-image: radial-gradient(circle 150px at var(--mx, -999px) var(--my, -999px), rgba(0, 0, 0, 0.12) 0%, rgba(0, 0, 0, 0.55) 45%, #000 100%);
+  mask-image: radial-gradient(circle 150px at var(--mx, -999px) var(--my, -999px), rgba(0, 0, 0, 0.12) 0%, rgba(0, 0, 0, 0.55) 45%, #000 100%);
+}
+
+/* --- Ворон на ветке --- */
+/* --- Ворон: сидит на верхнем камне справа внизу back.png, по клику облетает лес --- */
+.crow-actor {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 80px;
+  height: 64px;
+  z-index: 27;
+  cursor: pointer;
+  will-change: transform;
+}
+
+.crow-actor.hidden {
+  display: none;
+}
+
+.crow-actor.is-flying {
+  z-index: 46;
+  pointer-events: none;
+}
+
+.crow-perched,
+.crow-flying {
+  position: absolute;
+  left: 0;
+  top: 0;
+  filter: drop-shadow(0 0 5px rgba(186, 208, 255, 0.3));
+}
+
+.crow-perched {
+  transform-origin: 50% 100%;
+  animation: crowIdle 6s ease-in-out infinite;
+}
+
+.crow-flying {
+  display: none;
+  top: 2px;
+  left: -8px;
+}
+
+.crow-actor.is-flying .crow-perched {
+  display: none;
+}
+
+.crow-actor.is-flying .crow-flying {
+  display: block;
+}
+
+.crow-wing {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: crowFlap 0.32s ease-in-out infinite alternate;
+}
+
+.crow-wing-back {
+  animation-delay: -0.05s;
+}
+
+@keyframes crowFlap {
+  from { transform: scaleY(1); }
+  to { transform: scaleY(-0.55); }
+}
+
+@keyframes crowIdle {
+  0%, 70%, 100% { transform: rotate(0deg); }
+  76% { transform: rotate(-5deg); }
+  82% { transform: rotate(3deg); }
+}
+
+.crow-actor.is-landing .crow-perched {
+  animation: crowLand 0.45s ease-out;
+}
+
+@keyframes crowLand {
+  0% { transform: translateY(-6px) scaleY(0.92); }
+  60% { transform: translateY(1px) scaleY(1.04); }
+  100% { transform: translateY(0) scaleY(1); }
+}
+
+.crow-actor.is-cawing .crow-perched {
+  animation: crowCaw 0.45s ease-in-out 3;
+}
+
+.crow-actor.is-cawing .crow-beak-top {
+  transform-box: fill-box;
+  transform-origin: 0% 100%;
+  animation: crowBeak 0.45s ease-in-out 3;
+}
+
+@keyframes crowCaw {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-3px) rotate(-7deg); }
+}
+
+@keyframes crowBeak {
+  0%, 100% { transform: rotate(0deg); }
+  50% { transform: rotate(-16deg); }
+}
+
+/* --- Сугробы внизу экрана (зимой) --- */
+.snow-pile-canvas {
+  position: fixed;
+  left: 0;
+  bottom: 0;
+  width: 1160px;
+  height: 150px;
+  z-index: 6;
+  pointer-events: none;
+}
+
+.snow-pile-canvas.hidden {
+  display: none;
+}
+
+/* --- Летучие мыши --- */
+.flying-bat {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 130;
+  pointer-events: none;
+  opacity: 0;
+  animation: batFlight 3.8s cubic-bezier(0.45, 0.05, 0.55, 0.95) forwards;
+}
+
+.flying-bat svg {
+  transform: scale(var(--bat-scale, 1));
+}
+
+.bat-wing {
+  transform-origin: 17px 9px;
+  animation: batFlap 0.18s ease-in-out infinite alternate;
+}
+
+.bat-wing-r {
+  animation-direction: alternate-reverse;
+}
+
+@keyframes batFlap {
+  from { transform: scaleY(1); }
+  to { transform: scaleY(-0.4); }
+}
+
+@keyframes batFlight {
+  0% { transform: translate(var(--bat-x0), var(--bat-y0)); opacity: 0; }
+  10% { opacity: 1; }
+  50% { transform: translate(var(--bat-x1), var(--bat-y1)); }
+  90% { opacity: 1; }
+  100% { transform: translate(var(--bat-x2), var(--bat-y2)); opacity: 0; }
+}
+
+/* --- Котик --- */
+.garden-cat {
+  position: fixed;
+  left: 0;
+  bottom: 4px;
+  z-index: 28;
+  cursor: pointer;
+  animation: catWalkAcross 26s linear forwards;
+}
+
+.garden-cat.is-sitting {
+  animation-play-state: paused;
+}
+
+.garden-cat.is-sitting .cat-leg {
+  animation-play-state: paused;
+}
+
+.cat-leg {
+  transform-box: fill-box;
+  transform-origin: 50% 0%;
+  animation: catStep 0.5s ease-in-out infinite alternate;
+}
+
+.cat-leg-b {
+  animation-direction: alternate-reverse;
+}
+
+.cat-tail {
+  transform-box: fill-box;
+  transform-origin: 100% 100%;
+  animation: catTail 1.4s ease-in-out infinite alternate;
+}
+
+@keyframes catStep {
+  from { transform: rotate(14deg); }
+  to { transform: rotate(-14deg); }
+}
+
+@keyframes catTail {
+  from { transform: rotate(-10deg); }
+  to { transform: rotate(12deg); }
+}
+
+@keyframes catWalkAcross {
+  from { transform: translateX(-90px); }
+  to { transform: translateX(1250px); }
+}
+
+.cat-heart {
+  position: absolute;
+  top: -6px;
+  color: #fb7185;
+  font-size: 14px;
+  pointer-events: none;
+  animation: heartFloat 1.6s ease-out forwards;
+}
+
+/* Надпись «Поддержи автора» над котиком (раз в 5–8 поглаживаний) */
+.cat-support-hint {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  margin-bottom: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(20, 12, 6, 0.88);
+  border: 1px solid rgba(251, 146, 60, 0.7);
+  color: #fdba74;
+  font-size: 12px;
+  white-space: nowrap;
+  cursor: pointer;
+  box-shadow: 0 0 12px rgba(251, 146, 60, 0.45);
+  transform: translateX(-50%);
+  animation: catHintPop 3.6s ease-out forwards;
+}
+
+@keyframes catHintPop {
+  0% { opacity: 0; transform: translate(-50%, 6px) scale(0.8); }
+  10% { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  85% { opacity: 1; transform: translate(-50%, -6px) scale(1); }
+  100% { opacity: 0; transform: translate(-50%, -12px) scale(1); }
+}
+
+@keyframes heartFloat {
+  0% { opacity: 0; transform: translateY(0) scale(0.6); }
+  20% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-40px) scale(1.1); }
+}
+
+/* --- Пасхалка «boo» --- */
+.boo-ghost {
+  position: fixed;
+  right: -100px;
+  top: 300px;
+  z-index: 110;
+  pointer-events: none;
+  animation: ghostPeek 3.3s ease-in-out forwards;
+}
+
+.boo-ghost svg {
+  animation: ghostWobble 0.8s ease-in-out infinite alternate;
+  filter: drop-shadow(0 0 16px rgba(226, 232, 240, 0.6));
+}
+
+.boo-bubble {
+  position: absolute;
+  top: -18px;
+  left: -34px;
+  padding: 4px 10px;
+  border-radius: 12px;
+  background: #f8fafc;
+  color: #0f172a;
+  font-weight: 800;
+  font-size: 16px;
+}
+
+@keyframes ghostPeek {
+  0% { transform: translateX(0); }
+  25%, 75% { transform: translateX(-150px); }
+  100% { transform: translateX(0); }
+}
+
+@keyframes ghostWobble {
+  from { transform: rotate(-6deg) translateY(0); }
+  to { transform: rotate(6deg) translateY(-6px); }
 }
