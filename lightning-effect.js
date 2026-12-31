@@ -1,27 +1,30 @@
-// lightning-effect.js — вспышки молний, раскаты грома и настройка частоты
+// lightning-effect.js — вспышки молний и раскаты грома
+// Гром подчиняется общей звуковой политике (window.PumpkyAudio): «Выкл все звуки» и общая громкость.
 (function () {
   if (window.__pumpkyLightningInstalled) return;
   window.__pumpkyLightningInstalled = true;
 
   const FREQ_KEY = 'pumpky_lightning_freq_v1'; // 0..100 (0 = выкл)
   const VOL_KEY = 'pumpky_lightning_vol_v1';   // 0..100
+  const DEFAULT_FREQ = 0;
+  const DEFAULT_VOL = 55;
 
   const THUNDER_PATHS = [
-    'Sourses/sound/thunder/1.wav',
-    'Sourses/sound/thunder/2.mp3',
-    'Sourses/sound/thunder/3.wav'
+    'Sources/sound/thunder/1.wav',
+    'Sources/sound/thunder/2.mp3',
+    'Sources/sound/thunder/3.wav'
   ];
   let lastThunderIndex = -1;
-
   let timerId = null;
-  let audioCtx = null;
+  let activeThunder = null;   // текущий <audio> грома, чтобы заглушить его на лету
+  let synthGainNode = null;   // текущий синтезированный гром
 
-  function loadNum(key, fallback, min, max) {
+  function loadNum(key, fallback) {
     try {
       const raw = localStorage.getItem(key);
       if (raw === null || raw === '') return fallback;
       const n = Number(raw);
-      return Number.isFinite(n) ? Math.max(min, Math.min(max, n)) : fallback;
+      return Number.isFinite(n) ? Math.max(0, Math.min(100, Math.round(n))) : fallback;
     } catch (_) {
       return fallback;
     }
@@ -30,7 +33,43 @@
   function saveVal(key, val) {
     try {
       localStorage.setItem(key, String(val));
-    } catch (_) {}
+    } catch (_) { }
+  }
+
+  function getFreq() {
+    return loadNum(FREQ_KEY, DEFAULT_FREQ);
+  }
+
+  function getVol() {
+    return loadNum(VOL_KEY, DEFAULT_VOL);
+  }
+
+  function offLabel() {
+    return typeof t === 'function' ? t('lightningOff') : 'ВЫКЛ';
+  }
+
+  // Можно ли сейчас греметь и с какой итоговой громкостью (0..1)
+  function thunderVolume01() {
+    const api = window.PumpkyAudio;
+    if (api && !api.canPlayAmbient()) return 0;
+    const own = getVol() / 100;
+    return api ? api.scaledVol(own) : own;
+  }
+
+  function stopThunderNow() {
+    if (activeThunder) {
+      try {
+        activeThunder.pause();
+      } catch (_) { }
+      activeThunder = null;
+    }
+    if (synthGainNode) {
+      try {
+        synthGainNode.gain.cancelScheduledValues(0);
+        synthGainNode.gain.value = 0;
+      } catch (_) { }
+      synthGainNode = null;
+    }
   }
 
   function ensureFlashOverlay() {
@@ -39,33 +78,21 @@
 
     overlay = document.createElement('div');
     overlay.id = 'pumpky-lightning-flash';
-    overlay.style.cssText = [
-      'position:fixed',
-      'inset:0',
-      'pointer-events:none',
-      'z-index:9998',
-      'opacity:0',
-      'background:radial-gradient(circle at 50% 15%, rgba(224,242,254,0.92), rgba(186,230,253,0.45) 45%, rgba(15,23,42,0) 80%)',
-      'transition:opacity 70ms ease-out',
-      'mix-blend-mode:screen'
-    ].join(';');
+    overlay.className = 'lightning-flash-overlay';
     document.body.appendChild(overlay);
     return overlay;
   }
 
   function playSynthThunder(vol) {
     try {
-      const AudioContextClass = window.AudioContext || window.webkitAudioContext;
-      if (!AudioContextClass) return;
-      if (!audioCtx) audioCtx = new AudioContextClass();
-      if (audioCtx.state === 'suspended') {
-        audioCtx.resume().catch(() => {});
-      }
+      const api = window.PumpkyAudio;
+      const ctx = api && typeof api.getAudioContext === 'function' ? api.getAudioContext() : null;
+      if (!ctx) return;
 
       const duration = 1.6 + Math.random() * 1.1;
-      const sampleRate = audioCtx.sampleRate;
+      const sampleRate = ctx.sampleRate;
       const frameCount = Math.floor(sampleRate * duration);
-      const buffer = audioCtx.createBuffer(1, frameCount, sampleRate);
+      const buffer = ctx.createBuffer(1, frameCount, sampleRate);
       const data = buffer.getChannelData(0);
 
       let lastOut = 0;
@@ -77,64 +104,62 @@
         data[i] = lastOut * env * rumblePulse * 3.2;
       }
 
-      const noise = audioCtx.createBufferSource();
+      const noise = ctx.createBufferSource();
       noise.buffer = buffer;
-
-      const filter = audioCtx.createBiquadFilter();
+      const filter = ctx.createBiquadFilter();
       filter.type = 'lowpass';
-      filter.frequency.setValueAtTime(190, audioCtx.currentTime);
-      filter.frequency.exponentialRampToValueAtTime(55, audioCtx.currentTime + duration);
+      filter.frequency.setValueAtTime(190, ctx.currentTime);
+      filter.frequency.exponentialRampToValueAtTime(55, ctx.currentTime + duration);
 
-      const gain = audioCtx.createGain();
-      const peakGain = Math.min(0.85, vol * 0.75);
-      gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
-      gain.gain.linearRampToValueAtTime(peakGain, audioCtx.currentTime + 0.08);
-      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+      const gain = ctx.createGain();
+      const peakGain = Math.max(0.002, Math.min(0.85, vol * 0.75));
+      gain.gain.setValueAtTime(0.001, ctx.currentTime);
+      gain.gain.linearRampToValueAtTime(peakGain, ctx.currentTime + 0.08);
+      gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
 
       noise.connect(filter);
       filter.connect(gain);
-      gain.connect(audioCtx.destination);
-
+      gain.connect(ctx.destination);
+      synthGainNode = gain;
       noise.start();
-      noise.stop(audioCtx.currentTime + duration);
-    } catch (_) {}
+      noise.stop(ctx.currentTime + duration);
+      noise.onended = () => {
+        if (synthGainNode === gain) synthGainNode = null;
+      };
+    } catch (_) { }
   }
 
-  function playThunderSound(volPercent) {
-    const vol = Math.max(0, Math.min(100, Number(volPercent) || 0)) / 100;
+  function playThunderSound() {
+    // Громкость и mute проверяем в момент удара, а не при планировании
+    const vol = thunderVolume01();
     if (vol <= 0.005) return;
 
-    if (typeof window.playThunder === 'function') {
-      try {
-        window.playThunder(vol);
-        return;
-      } catch (_) {}
+    let idx = Math.floor(Math.random() * THUNDER_PATHS.length);
+    if (THUNDER_PATHS.length > 1 && idx === lastThunderIndex) {
+      idx = (idx + 1) % THUNDER_PATHS.length;
     }
+    lastThunderIndex = idx;
 
-    if (THUNDER_PATHS.length > 0) {
-      let idx = Math.floor(Math.random() * THUNDER_PATHS.length);
-      if (THUNDER_PATHS.length > 1 && idx === lastThunderIndex) {
-        idx = (idx + 1) % THUNDER_PATHS.length;
+    try {
+      const audio = new Audio(THUNDER_PATHS[idx]);
+      audio.volume = Math.min(1, vol);
+      activeThunder = audio;
+      audio.addEventListener('ended', () => {
+        if (activeThunder === audio) activeThunder = null;
+      });
+      const p = audio.play();
+      if (p && typeof p.catch === 'function') {
+        p.catch(() => {
+          if (activeThunder === audio) activeThunder = null;
+          playSynthThunder(thunderVolume01());
+        });
       }
-      lastThunderIndex = idx;
-
-      try {
-        const audio = new Audio(THUNDER_PATHS[idx]);
-        audio.volume = Math.min(1, vol);
-        const p = audio.play();
-        if (p && typeof p.catch === 'function') {
-          p.catch(() => {
-            playSynthThunder(vol);
-          });
-        }
-        return;
-      } catch (_) {}
+    } catch (_) {
+      playSynthThunder(vol);
     }
-
-    playSynthThunder(vol);
   }
 
-  function triggerLightning(volPercent) {
+  function triggerLightning() {
     const overlay = ensureFlashOverlay();
 
     overlay.style.transition = 'opacity 55ms ease-out';
@@ -156,30 +181,16 @@
     }, 240);
 
     const thunderDelayMs = 220 + Math.floor(Math.random() * 680);
-    setTimeout(() => {
-      playThunderSound(volPercent);
-    }, thunderDelayMs);
+    setTimeout(playThunderSound, thunderDelayMs);
 
     window.dispatchEvent(new CustomEvent('pumpky:lightning'));
   }
 
-  function normalizeFreq0to100(rawVal, sliderEl) {
-    const num = Number(rawVal);
-    if (!Number.isFinite(num) || num <= 0) return 0;
-    const maxAttr = sliderEl ? Number(sliderEl.max) : 100;
-    if (maxAttr > 0 && maxAttr <= 10) {
-      return Math.max(0, Math.min(100, Math.round((num / maxAttr) * 100)));
-    }
-    return Math.max(0, Math.min(100, Math.round(num)));
-  }
-
   function getDelayRangeMs(freqPct) {
-    const pct = normalizeFreq0to100(freqPct);
-    if (pct <= 0) return null;
-
-    const t = pct / 100;
-    const minMs = Math.round(75000 - t * 68000);
-    const maxMs = Math.round(105000 - t * 92000);
+    if (freqPct <= 0) return null;
+    const tt = freqPct / 100;
+    const minMs = Math.round(75000 - tt * 68000);
+    const maxMs = Math.round(105000 - tt * 92000);
     return [Math.max(5000, minMs), Math.max(8000, maxMs)];
   }
 
@@ -188,152 +199,100 @@
       clearTimeout(timerId);
       timerId = null;
     }
-
-    const freqPct = loadNum(FREQ_KEY, 0, 0, 100);
-    const volPercent = loadNum(VOL_KEY, 55, 0, 100);
-    const range = getDelayRangeMs(freqPct);
+    const range = getDelayRangeMs(getFreq());
     if (!range) return;
 
     const [minMs, maxMs] = range;
     const waitMs = minMs + Math.floor(Math.random() * (maxMs - minMs + 1));
-
     timerId = setTimeout(() => {
-      triggerLightning(volPercent);
+      triggerLightning();
       scheduleNextLightning();
     }, waitMs);
   }
 
-  function freqLabelText(pct) {
-    const val = normalizeFreq0to100(pct);
-    if (val <= 0) return 'ВЫКЛ';
-    return `${val}%`;
+  function syncUI() {
+    const freq = getFreq();
+    const vol = getVol();
+    const freqSlider = document.getElementById('lightning-freq-slider');
+    const freqValue = document.getElementById('lightning-freq-value');
+    const volSlider = document.getElementById('thunder-vol-slider');
+    const volValue = document.getElementById('thunder-vol-value');
+    if (freqSlider) freqSlider.value = String(freq);
+    if (freqValue) freqValue.textContent = freq <= 0 ? offLabel() : `${freq}%`;
+    if (volSlider) volSlider.value = String(vol);
+    if (volValue) volValue.textContent = vol <= 0 ? offLabel() : `${vol}%`;
   }
 
-  function findFreqValueLabel(sliderEl) {
-    if (!sliderEl) return null;
-    const row = sliderEl.closest('.setting-row, .settings-row, div') || sliderEl.parentElement;
-    if (!row) return null;
-    const candidates = row.querySelectorAll('span, .setting-value, .slider-value, [id*="freq"][id*="val"], [id*="freq"][id*="label"]');
-    for (const el of candidates) {
-      if (el !== sliderEl && el.tagName !== 'LABEL') {
-        return el;
-      }
-    }
-    return null;
-  }
+  function bindControls() {
+    const freqSlider = document.getElementById('lightning-freq-slider');
+    const volSlider = document.getElementById('thunder-vol-slider');
 
-  function bindExistingOrCreateControls() {
-    const freqVal = loadNum(FREQ_KEY, 0, 0, 100);
-    const volVal = loadNum(VOL_KEY, 55, 0, 100);
-
-    let freqSlider = document.getElementById('lightning-freq-slider');
-    let freqLabel = document.getElementById('lightning-freq-label');
-
-    if (freqSlider) {
-      if (!freqSlider.dataset.pumpkyBound) {
-        freqSlider.dataset.pumpkyBound = '1';
-        const maxAttr = Number(freqSlider.max) || 100;
-        freqSlider.value = String(maxAttr <= 10 ? Math.round((freqVal / 100) * maxAttr) : freqVal);
-
-        if (!freqLabel) {
-          freqLabel = findFreqValueLabel(freqSlider);
-        }
-        if (freqLabel) {
-          freqLabel.textContent = freqLabelText(freqVal);
-        }
-
-        freqSlider.addEventListener('input', () => {
-          const pct = normalizeFreq0to100(freqSlider.value, freqSlider);
-          saveVal(FREQ_KEY, pct);
-          const lbl = document.getElementById('lightning-freq-label') || findFreqValueLabel(freqSlider);
-          if (lbl) lbl.textContent = freqLabelText(pct);
-          scheduleNextLightning();
-        });
-      }
-    } else if (!document.getElementById('pumpky-lightning-controls')) {
-      const wrap = document.createElement('div');
-      wrap.id = 'pumpky-lightning-controls';
-      wrap.style.cssText = 'display:flex;flex-direction:column;gap:8px;margin:10px 0;padding-top:8px;border-top:1px solid rgba(255,255,255,0.08);';
-
-      wrap.innerHTML = `
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
-          <label for="lightning-freq-slider" style="font-size:13px;cursor:pointer;">⚡ Частота молний</label>
-          <div style="display:flex;align-items:center;gap:8px;">
-            <input id="lightning-freq-slider" type="range" min="0" max="100" step="1" value="${freqVal}" />
-            <span id="lightning-freq-label" style="min-width:52px;text-align:right;font-size:12px;opacity:0.9;">${freqLabelText(freqVal)}</span>
-          </div>
-        </div>
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
-          <label for="lightning-vol-slider" style="font-size:13px;cursor:pointer;">🌩 Громкость грома</label>
-          <div style="display:flex;align-items:center;gap:8px;">
-            <input id="lightning-vol-slider" type="range" min="0" max="100" step="1" value="${volVal}" />
-            <span id="lightning-vol-label" style="min-width:52px;text-align:right;font-size:12px;opacity:0.9;">${volVal}%</span>
-          </div>
-        </div>
-      `;
-
-      const rainSplit = document.getElementById('pumpky-rain-split-controls');
-      if (rainSplit && rainSplit.parentElement) {
-        rainSplit.insertAdjacentElement('afterend', wrap);
-      } else {
-        document.body.appendChild(wrap);
-      }
-
-      freqSlider = document.getElementById('lightning-freq-slider');
-      freqLabel = document.getElementById('lightning-freq-label');
+    if (freqSlider && !freqSlider.dataset.pumpkyBound) {
       freqSlider.dataset.pumpkyBound = '1';
-
       freqSlider.addEventListener('input', () => {
-        const pct = normalizeFreq0to100(freqSlider.value, freqSlider);
-        saveVal(FREQ_KEY, pct);
-        if (freqLabel) freqLabel.textContent = freqLabelText(pct);
+        saveVal(FREQ_KEY, Math.max(0, Math.min(100, Number(freqSlider.value) || 0)));
+        syncUI();
         scheduleNextLightning();
       });
-    }
-
-    const volSlider = document.getElementById('lightning-vol-slider') || document.getElementById('thunder-vol-slider');
-    const volLabel = document.getElementById('lightning-vol-label') || (volSlider ? findFreqValueLabel(volSlider) : null);
-    if (volSlider && !volSlider.dataset.pumpkyBound) {
-      volSlider.dataset.pumpkyBound = '1';
-      volSlider.value = String(volVal);
-      if (volLabel) volLabel.textContent = `${volVal}%`;
-
-      volSlider.addEventListener('input', () => {
-        const v = Math.max(0, Math.min(100, Number(volSlider.value) || 0));
-        saveVal(VOL_KEY, v);
-        if (volLabel) volLabel.textContent = `${v}%`;
+      freqSlider.addEventListener('change', () => {
+        if (typeof playButtonClick === 'function') playButtonClick();
       });
     }
+
+    if (volSlider && !volSlider.dataset.pumpkyBound) {
+      volSlider.dataset.pumpkyBound = '1';
+      volSlider.addEventListener('input', () => {
+        saveVal(VOL_KEY, Math.max(0, Math.min(100, Number(volSlider.value) || 0)));
+        syncUI();
+        if (activeThunder) activeThunder.volume = Math.min(1, thunderVolume01());
+      });
+      volSlider.addEventListener('change', () => {
+        if (typeof playButtonClick === 'function') playButtonClick();
+      });
+    }
+    syncUI();
   }
 
-  window.PumpkyLightning = {
-    triggerNow: () => triggerLightning(loadNum(VOL_KEY, 55, 0, 100)),
-    setFrequency: (pct) => {
-      const clean = normalizeFreq0to100(pct);
-      saveVal(FREQ_KEY, clean);
-      const sl = document.getElementById('lightning-freq-slider');
-      const lb = document.getElementById('lightning-freq-label') || (sl ? findFreqValueLabel(sl) : null);
-      if (sl) {
-        const maxAttr = Number(sl.max) || 100;
-        sl.value = String(maxAttr <= 10 ? Math.round((clean / 100) * maxAttr) : clean);
-      }
-      if (lb) lb.textContent = freqLabelText(clean);
-      scheduleNextLightning();
+  // «Выкл все звуки» / общая громкость — глушим или подстраиваем гром, который уже звучит
+  window.addEventListener('pumpky:audio-changed', () => {
+    const vol = thunderVolume01();
+    if (vol <= 0.005) {
+      stopThunderNow();
+    } else if (activeThunder) {
+      activeThunder.volume = Math.min(1, vol);
     }
+  });
+
+  // При смене языка обновляем подпись «ВЫКЛ / OFF»
+  window.addEventListener('pumpky:lang-changed', syncUI);
+
+  window.PumpkyLightning = {
+    triggerNow: triggerLightning,
+    setFrequency: (pct) => {
+      saveVal(FREQ_KEY, Math.max(0, Math.min(100, Math.round(Number(pct) || 0))));
+      syncUI();
+      scheduleNextLightning();
+    },
+    resetToDefaults: () => {
+      try {
+        localStorage.removeItem(FREQ_KEY);
+        localStorage.removeItem(VOL_KEY);
+      } catch (_) { }
+      stopThunderNow();
+      syncUI();
+      scheduleNextLightning();
+    },
+    syncUI
   };
 
-  if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => {
-      bindExistingOrCreateControls();
-      scheduleNextLightning();
-    });
-  } else {
-    bindExistingOrCreateControls();
+  function init() {
+    bindControls();
     scheduleNextLightning();
   }
 
-  const obs = new MutationObserver(() => {
-    bindExistingOrCreateControls();
-  });
-  obs.observe(document.documentElement, { childList: true, subtree: true });
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', init);
+  } else {
+    init();
+  }
 })();

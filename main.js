@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain } = require('electron');
+const { app, BrowserWindow, ipcMain, shell } = require('electron');
 const { autoUpdater } = require('electron-updater');
 const path = require('path');
 const fs = require('fs');
@@ -26,7 +26,7 @@ function createWindow() {
     show: false,
     autoHideMenuBar: true,
     title: 'Pumpky - Task Tracker',
-    icon: path.join(__dirname, 'Sourses', 'img', 'halloween.png'),
+    icon: path.join(__dirname, 'Sources', 'img', 'halloween.png'),
     webPreferences: {
       nodeIntegration: false,
       backgroundThrottling: false,
@@ -118,11 +118,21 @@ ipcMain.on('install-update-now', () => {
   });
 });
 
+const SUPPORT_URL = 'https://boosty.to/vestimo/donate';
+
+ipcMain.on('pumpky:open-support-page', () => {
+  shell.openExternal(SUPPORT_URL);
+});
+
 ipcMain.on('quit-app', () => {
   app.quit();
 });
 
 app.whenReady().then(() => {
+  // Нужно Windows, чтобы показывать уведомления (таймер, цель, помидоро) от имени Pumpky
+  if (process.platform === 'win32') {
+    app.setAppUserModelId('com.vladislavvest.pumpky');
+  }
   const mainWindow = createWindow();
   setupAutoUpdater(mainWindow);
 
