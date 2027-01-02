@@ -51,6 +51,43 @@ jobs:
           grep -q "^version: $V$" dist/latest.yml
           grep -q "^path: Pumpky-Setup-$V.exe$" dist/latest.yml
 
+      - name: ВРЕМЕННО обновление с 1.3.1
+        timeout-minutes: 8
+        shell: pwsh
+        run: |
+          $ErrorActionPreference='Stop'
+          $P="$env:RUNNER_TEMP"
+          Invoke-WebRequest https://github.com/VladislavVest/pumpky/releases/download/v1.3.1/Pumpky-Setup-1.3.1.exe -OutFile "$P/old.exe"
+          Start-Process "$P/old.exe" -ArgumentList '/S' -Wait
+          function Reg { Get-ItemProperty 'HKCU:/Software/Microsoft/Windows/CurrentVersion/Uninstall/*','HKLM:/Software/Microsoft/Windows/CurrentVersion/Uninstall/*' -ErrorAction SilentlyContinue | Where-Object { $_.DisplayName -like 'Pumpky*' } }
+          $r=@(Reg); echo "::notice::до: $($r.DisplayVersion -join ',') записей $($r.Count)"
+          $exe=Get-ChildItem $env:LOCALAPPDATA/Programs,'C:/Program Files' -Recurse -Filter Pumpky.exe -ErrorAction SilentlyContinue | Select-Object -First 1
+          $dir=$exe.DirectoryName; echo "::notice::папка $dir"
+          $y="$dir/resources/app-update.yml"; $old=(Get-Content $y -Raw).Trim()
+          $new=(Get-Content dist/win-unpacked/resources/app-update.yml -Raw).Trim()
+          echo "::notice::app-update.yml одинаковые: $($old -eq $new) / $($new -replace '\r?\n',' ; ')"
+          $cache=[regex]::Match($old,'updaterCacheDirName:\s*(\S+)').Groups[1].Value
+          Set-Content $y "provider: generic`nurl: http://127.0.0.1:8099`nupdaterCacheDirName: $cache"
+          $srv=Start-Process python -ArgumentList '-m','http.server','8099','--bind','127.0.0.1','-d','dist' -PassThru
+          Start-Sleep 3
+          Start-Process $exe.FullName
+          $pend="$env:LOCALAPPDATA/$cache/pending"; $ok=$false
+          foreach($i in 1..45){ Start-Sleep 2; if(Test-Path "$pend/update-info.json"){$ok=$true;break} }
+          echo "::notice::1.3.1 скачала обновление: $ok / $((Get-ChildItem $pend -ErrorAction SilentlyContinue).Name -join ', ')"
+          Get-ChildItem $env:APPDATA -Recurse -Filter '*pdat*.log' -ErrorAction SilentlyContinue | ForEach-Object { echo "::notice::$((Get-Content $_.FullName -Tail 6) -join ' | ')" }
+          if(-not $ok){ exit 1 }
+          Get-Process Pumpky -ErrorAction SilentlyContinue | Stop-Process -Force; Start-Sleep 2
+          Start-Process (Get-ChildItem $pend -Filter *.exe | Select-Object -First 1).FullName -ArgumentList '--updated','/S' -Wait
+          $r=@(Reg); echo "::notice::после: $($r.DisplayVersion -join ',') записей $($r.Count)"
+          npx --yes @electron/asar@3 list "$dir/resources/app.asar" > "$P/list.txt"
+          $m=(Select-String -Path "$P/list.txt" -Pattern 'sound.[a-z-]+\.mp3$').Line -join ' '
+          echo "::notice::музыка: $m"
+          if($m -match 'main-d|main-witch' -or $m -notmatch 'nightfall'){ exit 1 }
+          Start-Process $exe.FullName; Start-Sleep 12
+          $n=@(Get-Process Pumpky -ErrorAction SilentlyContinue | Where-Object MainWindowTitle); echo "::notice::1.3.2 открылась: $($n.MainWindowTitle)"
+          Get-Process Pumpky -ErrorAction SilentlyContinue | Stop-Process -Force; Stop-Process $srv.Id -Force
+          if(-not $n -or $r.DisplayVersion -ne '1.3.2'){ exit 1 }
+
       - uses: actions/upload-artifact@v4
         if: ${{ !startsWith(github.ref, 'refs/tags/') }}
         with:
